@@ -93,6 +93,9 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       SECOND: ${{ github.workspace }}/../devhub-pr85
+      # Dev Container CLI 0.93.0 は compose で /tmp に置いた Dockerfile を使い、bake 経由の
+      # docker compose build がその読み取りに --allow=fs.read を求めて止まる。bake を使わせない。
+      COMPOSE_BAKE: "false"
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
