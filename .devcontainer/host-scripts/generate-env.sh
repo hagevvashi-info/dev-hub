@@ -39,23 +39,5 @@ cat >> .devcontainer/.env << EOF
 DOCKER_API_VERSION="${DETECTED_API_VERSION}"
 EOF
 
-# ハイパーバイザーOS の docker.sock GID を取得
-# docker run でコンテナ内から確認することで、ホストOSの種別（Mac/Linux）に依らず正確な値を取得できる
-# 理由: ホストOS（Mac）では docker.sock の GID が hypervisor 内部の GID と異なるため、
-#       ホストOSから直接取得しても正しい値が得られない
-echo "🔍 Detecting Docker socket GID via container..."
-DOCKER_GID=$(docker run --rm \
-  -v /var/run/docker.sock:/var/run/docker.sock \
-  alpine stat -c '%g' /var/run/docker.sock 2>/dev/null || echo "")
-if [ -z "$DOCKER_GID" ]; then
-  echo "❌ Error: Failed to detect Docker socket GID. Is Docker running?"
-  exit 1
-fi
-echo "✅ Detected Docker socket GID: $DOCKER_GID"
-
-cat >> .devcontainer/.env << EOF
-DOCKER_GID="${DOCKER_GID}"
-EOF
-
 echo "✅ Environment variables generated:"
 cat .devcontainer/.env

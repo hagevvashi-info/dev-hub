@@ -42,10 +42,6 @@
     "source=__HOME__/.vscode-server,target=/home/__UNAME__/.vscode-server,type=bind,consistency=cached",
   ],
 
-  "features": {
-    "ghcr.io/devcontainers/features/docker-from-docker:1": {}
-  },
-
   "customizations": {
     "vscode": {
       "extensions": [

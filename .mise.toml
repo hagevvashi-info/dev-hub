@@ -27,17 +27,12 @@ python = "3.12"
 # uv - Fast Python package manager (Rust-based)
 # Python環境改善 Phase 1: pandoc/pandas環境整備
 # 用途: pandas等のライブラリ管理、webssh等のCLIツール管理
-# 注記: pipx: プレフィックスを使用してGitHub APIレート制限を回避
-#       pipx経由でPyPIからインストールするため、GitHub APIを使用しない
-"pipx:uv" = "latest"
+# 注記: ベースイメージ（monolithic-dev-container/base）と同じく mise の uv を使う。
+#       pipx:uv は fresh MISE_DATA_DIR で uv shim を要求するため使用しない
+uv = "latest"
 
-# Rust toolchain - for building Rust-based CLI tools
-# 用途: miniserve等のRust製ツールのビルド環境
-rust = "latest"
-
-# miniserve - Modern file server with beautiful web UI
-# 用途: ディレクトリブラウジング用のWebサーバー（Nginxのバックエンド）
-"cargo:miniserve" = "latest"
+# miniserve はベースイメージが /usr/local/bin/miniserve（静的バイナリ）として入れるため、
+# ここでは rust / cargo:miniserve を管理しない
 
 [env]
 # GitHub API レート制限回避のため、Python アーティファクト署名検証を無効化

@@ -11,7 +11,8 @@ services:
         UNAME: ${UNAME:-vscode}
         GNAME: ${GNAME:-vscode}
         MDC_REPO_ROOT: ${MDC_REPO_ROOT}
-        DOCKER_GID: ${DOCKER_GID}
+        # 上の name: と揃える（provision-mise-runtime.sh が参照する）
+        MDC_COMPOSE_PROJECT_NAME: hagevvashi-info-dev-hub--mdc
     volumes:
       # <MonolithicDevContainerレポジトリ名> リポジトリ全体をバインドマウント
       - type: bind
@@ -22,14 +23,24 @@ services:
       - type: volume
         source: repos
         target: /home/${UNAME:-vscode}/${MDC_REPO_ROOT:-dev-hub}/repos
+      # 同じ volume を ~/repos にもマウントする。
+      # ベースイメージの docker-entrypoint.sh は ~/repos を集約先として扱い、
+      # root 所有なら非再帰で所有権を直す（旧 entrypoint が張っていた
+      # ~/repos -> <repo>/repos の symlink は作らない）
+      - type: volume
+        source: repos
+        target: /home/${UNAME:-vscode}/repos
       # Redis データディレクトリを Docker Volume でマウント
       - type: volume
         source: redis-data
         target: /var/lib/redis
-      # /var/run/docker.sock をマウント ― Docker from Docker のための設定
+      # ホストの docker.sock を docker-host.sock としてマウントする。
+      # ベースイメージの docker-sock-proxy（s6 の longrun, socat）が
+      # /var/run/docker.sock を root:docker 0660 で作って中継するため、
+      # ホスト側ソケットの GID をイメージに焼き込む必要がない
       - type: bind
         source: /var/run/docker.sock
-        target: /var/run/docker.sock
+        target: /var/run/docker-host.sock
     working_dir: /home/${UNAME:-vscode}/${MDC_REPO_ROOT:-dev-hub}
 
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
