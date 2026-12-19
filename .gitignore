@@ -19,6 +19,7 @@ Thumbs.db
 .devcontainer/docker-compose.dev-vm.yml
 .devcontainer/tmp/
 .devcontainer/mdc-image
+.devcontainer/mdc-port-offset
 
 # Environment variables
 .env

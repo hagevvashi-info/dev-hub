@@ -1,4 +1,5 @@
-name: hagevvashi-info-dev-hub--mdc
+# clone ごとに変える（host-scripts/generate-env.sh が .env に書く。フォルダ名から決まる）
+name: ${MDC_COMPOSE_PROJECT_NAME:-hagevvashi-info-dev-hub--mdc}
 
 services:
   dev:
@@ -14,7 +15,7 @@ services:
         GNAME: ${GNAME:-vscode}
         MDC_REPO_ROOT: ${MDC_REPO_ROOT}
         # 上の name: と揃える（provision-mise-runtime.sh が参照する）
-        MDC_COMPOSE_PROJECT_NAME: hagevvashi-info-dev-hub--mdc
+        MDC_COMPOSE_PROJECT_NAME: ${MDC_COMPOSE_PROJECT_NAME:-hagevvashi-info-dev-hub--mdc}
     volumes:
       # <MonolithicDevContainerレポジトリ名> リポジトリ全体をバインドマウント
       - type: bind
@@ -72,63 +73,65 @@ services:
     # 新しいポートを追加する場合:
     # 1. 4000番台（インフラ）または8000番台（アプリ）から選択
     # 2. Dockerfile の EXPOSE に追加
-    # 3. 以下に追加（long syntax推奨）
-    # 4. コンテナを再構築
+    # 3. 以下に追加（long syntax推奨）。published は "${MDC_PORT_<名前>:-<既定>}" にする
+    # 4. host-scripts/generate-env.sh に MDC_PORT_<名前>（既定 + MDC_PORT_OFFSET）を足す
+    #    （同じマシンで2つの clone を同時に動かすとき、オフセットでホスト側のポートをずらすため）
+    # 5. コンテナを再構築
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ports:
       # === 4000番台: MDC Infrastructure ===
       # Claude Code History Viewer（process-compose で手動起動、既定は停止）
       - target: 4012
-        published: "4012"
+        published: "${MDC_PORT_CCHV:-4012}"
         protocol: tcp
         host_ip: 0.0.0.0
         mode: host
 
       # code-server
       - target: 4035
-        published: "4035"
+        published: "${MDC_PORT_CODE_SERVER:-4035}"
         protocol: tcp
         host_ip: 0.0.0.0
         mode: host
 
       # supervisord
       - target: 4222
-        published: "4222"
+        published: "${MDC_PORT_SUPERVISORD:-4222}"
         protocol: tcp
         host_ip: 0.0.0.0
         mode: host
 
       # process-compose
       - target: 4040
-        published: "4040"
+        published: "${MDC_PORT_PROCESS_COMPOSE:-4040}"
         protocol: tcp
         host_ip: 0.0.0.0
         mode: host
 
       # difit
       - target: 4025
-        published: "4025"
+        published: "${MDC_PORT_DIFIT:-4025}"
         protocol: tcp
         host_ip: 0.0.0.0
         mode: host
 
       # nginx (process-compose dashboard)
       - target: 4802
-        published: "4802"
+        published: "${MDC_PORT_NGINX_DASHBOARD:-4802}"
         protocol: tcp
         host_ip: 0.0.0.0
         mode: host
 
       # redisinsight
       - target: 4803
-        published: "4803"
+        published: "${MDC_PORT_REDISINSIGHT:-4803}"
         protocol: tcp
         host_ip: 0.0.0.0
         mode: host
       
       # nginx (static-file-server)
       - target: 4001
-        published: "4001"
+        published: "${MDC_PORT_STATIC_FILE_SERVER:-4001}"
         protocol: tcp
         host_ip: 0.0.0.0
         mode: host
@@ -139,7 +142,7 @@ services:
 
       # Slack MCP OAuth callback
       - target: 3118
-        published: "3118"
+        published: "${MDC_PORT_SLACK_MCP_OAUTH:-3118}"
         protocol: tcp
         host_ip: 0.0.0.0
         mode: host
@@ -182,11 +185,11 @@ volumes:
   repos:
     external: true
   redis-data:
-    # 実際の volume 名: <mdc_repo>--mdc_redis-data
+    # 実際の volume 名: <プロジェクト名>_redis-data
     # docker compose up で自動作成される
   mise-data:
-    # 実際の volume 名: hagevvashi-info-dev-hub--mdc_mise-data
+    # 実際の volume 名: <プロジェクト名>_mise-data
   mise-config:
-    # 実際の volume 名: hagevvashi-info-dev-hub--mdc_mise-config
+    # 実際の volume 名: <プロジェクト名>_mise-config
   mise-state:
-    # 実際の volume 名: hagevvashi-info-dev-hub--mdc_mise-state
+    # 実際の volume 名: <プロジェクト名>_mise-state
