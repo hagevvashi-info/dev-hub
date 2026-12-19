@@ -55,6 +55,7 @@ BIND_MOUNT_FILES=(
 # Directories
 # __HOME__/.git
 # __HOME__/.ssh
+# __HOME__/.secrets
 # __HOME__/.aws
 # __HOME__/.gemini
 # __HOME__/.claude
@@ -72,6 +73,7 @@ BIND_MOUNT_FILES=(
 BIND_MOUNT_DIRS=(
   ~/.git
   ~/.ssh
+  ~/.secrets
   ~/.aws
   ~/.gemini
   ~/.claude
@@ -91,6 +93,9 @@ BIND_MOUNT_DIRS=(
 for A_BIND_MOUNT_DIR in "${BIND_MOUNT_DIRS[@]}"; do
   mkdir -p "${A_BIND_MOUNT_DIR}" || echo "Warning: Failed to create ${A_BIND_MOUNT_DIR}"
 done
+
+# ~/.secrets は秘密の置き場所なので、本人以外から読めないようにする
+chmod 700 ~/.secrets || echo "Warning: Failed to chmod ~/.secrets"
 
 for A_BIND_MOUNT_FILE in "${BIND_MOUNT_FILES[@]}"; do
   touch "${A_BIND_MOUNT_FILE}" || echo "Warning: Failed to create ${A_BIND_MOUNT_FILE}"

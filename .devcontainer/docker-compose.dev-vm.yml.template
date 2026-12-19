@@ -13,6 +13,11 @@ services:
         source: __HOME__/.ssh
         target: /home/${UNAME:-vscode}/.ssh
         consistency: cached
+      # code-server などが読む秘密の置き場所（リポジトリ・イメージには入れない）
+      - type: bind
+        source: __HOME__/.secrets
+        target: /home/${UNAME:-vscode}/.secrets
+        consistency: cached
       - type: bind
         source: __HOME__/.gitconfig
         target: /home/${UNAME:-vscode}/.gitconfig

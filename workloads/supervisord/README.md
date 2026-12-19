@@ -103,3 +103,14 @@ SupervisordとProcess-Composeは、それぞれ異なる得意分野を持つプ
 ## 4. crypt-mount-reaper
 
 暗号化ディレクトリ（`*.plain`）の、使われなくなった gocryptfs マウントを一定間隔で回収する。仕組みと使い方は `products/MDC/foundations/crypt-tools.md` にある。
+
+## 5. code-server に秘密の環境変数を渡す
+
+code-server は `start-code-server.sh` から起動する。ホストの `~/.secrets/code-server.env` があれば、その中の環境変数を読み込んでから起動するので、code-server の中のターミナルや拡張機能（MCP の設定など）が API トークンを使える。トークンはリポジトリにもイメージにも入れない。
+
+1. ホストで `~/.secrets/code-server.env` に `KEY=value` の形で書く。`~/.secrets` は `.devcontainer/host-scripts/setup.sh` が `700` で作り、コンテナへ bind mount される
+2. supervisord の code-server を再起動する: `supervisorctl restart code-server`
+
+ファイルが無い、読めない、`dotenv`（dotenv-cli）が無いときは、読み込まずに起動する。起動したかどうかは `/var/log/supervisor/code-server.log` の 1 行目で分かる（値そのものはログに出さない）。
+
+必ず入っていてほしいキーがあれば、`project.conf` の `[program:code-server]` の `environment` に `CODE_SERVER_ENV_REQUIRED_KEYS="KEY1,KEY2"` を足す。足りないキーはログに出るが、起動は止めない。

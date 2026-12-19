@@ -21,6 +21,7 @@
     "source=__HOME__/.bash_history,target=/home/__UNAME__/.bash_history,type=bind,consistency=cached",
     "source=__HOME__/.git,target=/home/__UNAME__/.git,type=bind,consistency=cached",
     "source=__HOME__/.ssh,target=/home/__UNAME__/.ssh,type=bind,consistency=cached",
+    "source=__HOME__/.secrets,target=/home/__UNAME__/.secrets,type=bind,consistency=cached",
     "source=__HOME__/.gitconfig,target=/home/__UNAME__/.gitconfig,type=bind,consistency=cached",
     "source=__HOME__/.aws,target=/home/__UNAME__/.aws,type=bind,consistency=cached",
     "source=__HOME__/.gemini,target=/home/__UNAME__/.gemini,type=bind,consistency=cached",
