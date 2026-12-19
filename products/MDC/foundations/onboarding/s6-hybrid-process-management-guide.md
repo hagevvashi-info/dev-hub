@@ -36,7 +36,7 @@ PID 1: s6-overlay (init + プロセス監視)
 *   **Supervisord**:
     *   安定稼働が求められる基盤プロセス（`code-server`、データベースなど）を管理します。
     *   Web UIを提供し、ブラウザ経由でプロセスの状態確認や操作が可能です。
-    *   設定ファイルは`workloads/supervisord/project.conf`です。
+    *   設定ファイルは`workloads/supervisord/conf.d/*.conf`です。
 *   **Process-Compose**:
     *   開発中に頻繁に起動・停止・再起動する開発用プロセス（フロントエンドのDevサーバー、APIサーバー、`difit`など）を管理します。
     *   ターミナル上でリッチなTUIを提供し、素早くプロセスを操作できます。
@@ -50,11 +50,11 @@ PID 1: s6-overlay (init + プロセス監視)
 
 1.  **s6-overlayがPID 1として起動**し、サービスの監視を開始します。
 2.  **`docker-entrypoint`サービスが実行**されます。
-    *   このスクリプトは、`workloads/supervisord/project.conf`および`workloads/process-compose/project.yaml`の存在と構文を検証します。
+    *   このスクリプトは、`workloads/supervisord/conf.d/*.conf`および`workloads/process-compose/project.yaml`の存在と構文を検証します。
     *   検証に成功した場合、これらの実運用設定ファイルへのシンボリックリンクを`/etc/supervisor/supervisord.conf`および`/etc/process-compose/process-compose.yaml`に作成します。
     *   **検証に失敗した場合（設定ファイルが見つからない、または構文エラー）**、最小限のプロセス（`code-server`のみ）が定義された**`seed.conf`**、またはプレースホルダーのみの**`seed.yaml`**へフォールバックします。
 3.  **`supervisord`サービスが起動**します（`docker-entrypoint`サービス完了後）。
-    *   `project.conf`または`seed.conf`に従って、管理対象プロセスを起動します。
+    *   `conf.d/*.conf`（と Feature の設定）に従って、管理対象プロセスを起動します。
     *   通常、`code-server`が自動起動します。
 4.  **`process-compose`サービスが起動**します（`docker-entrypoint`サービス完了後）。
     *   `project.yaml`または`seed.yaml`に従って、管理対象プロセスを起動します。`project.yaml`の設定によっては自動起動しないこともあります。
@@ -85,7 +85,7 @@ PID 1: s6-overlay (init + プロセス監視)
     supervisorctl update
     ```
 *   **Supervisord自体の再起動**:
-    `project.conf`を編集し、Supervisord自体に設定変更を反映させたい場合、`s6-overlay`の恩恵により安全にSupervisordサービスを再起動できます。
+    `conf.d/*.conf`を編集し、Supervisord自体に設定変更を反映させたい場合、`s6-overlay`の恩恵により安全にSupervisordサービスを再起動できます。
     ```bash
     s6-svc -t /run/service/supervisord
     ```
@@ -132,7 +132,7 @@ PID 1: s6-overlay (init + プロセス監視)
 
 ## 4. フォールバック時の対処法
 
-`docker-entrypoint.sh`による設定ファイル検証の結果、`workloads/supervisord/project.conf`または`workloads/process-compose/project.yaml`に問題がある場合、コンテナは以下のような挙動を示します。
+`docker-entrypoint.sh`による設定ファイル検証の結果、`workloads/supervisord/conf.d/*.conf`または`workloads/process-compose/project.yaml`に問題がある場合、コンテナは以下のような挙動を示します。
 
 1.  **コンテナは停止しません**。
 2.  問題のあった設定は無視され、**最小限の設定 (`seed.conf`/`seed.yaml`) でプロセス管理ツールが起動します。**
@@ -143,7 +143,7 @@ PID 1: s6-overlay (init + プロセス監視)
 ### 復旧手順
 
 1.  **コンテナのログを確認**: `docker logs <container_name>` を実行し、どの設定ファイルでエラーが発生したかを確認します。
-2.  **設定ファイルを修正**: 警告メッセージに示されたパス (`workloads/supervisord/project.conf` または `workloads/process-compose/project.yaml`) のファイルを修正します。
+2.  **設定ファイルを修正**: 警告メッセージに示されたパス (`workloads/supervisord/conf.d/*.conf` または `workloads/process-compose/project.yaml`) のファイルを修正します。
     *   構文エラーがないか、必要なセクションが欠けていないかなどを確認してください。
 3.  **プロセス管理ツールを再起動**:
     *   `supervisord`の設定を修正した場合: `s6-svc -t /run/service/supervisord`

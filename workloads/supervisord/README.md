@@ -1,13 +1,19 @@
-# Supervisord Project Configuration (`project.conf`)
+# Supervisord の設定（`conf.d/*.conf`）
 
-このディレクトリには、Monolithic DevContainer環境におけるSupervisordの実運用設定ファイル `project.conf` が配置されています。
-このファイルを編集することで、安定稼働が求められるサービス（code-serverなど）や、difitなどの開発ツールをSupervisordの管理下に置くことができます。
+このディレクトリの `conf.d/*.conf` が、dev-hub 固有の Supervisord の設定です。1ファイルに1サービス（または関連するサービスのまとまり）を置きます。
+
+ベースイメージの `mdc-layered.conf` が、次の順に読みます。後に読んだ同じ `[program:<name>]` のキーが勝ちます。
+
+1. `/etc/supervisor/features.d/*.conf`：Feature が入れたサービス（code-server は Feature `ghcr.io/monolithic-dev-container/features/code-server` が入れる。ポートの既定は 4035）
+2. `conf.d/*.conf`：このディレクトリ
+
+Feature のサービスの値を1つだけ変えたいときは、`conf.d/` に同じ `[program:<name>]` とそのキーだけを書きます。`project.conf` を置くと、ベースは旧来の1ファイルの形として扱い、Feature と `conf.d/` を読まなくなるので置きません。
 
 ---
 
-## 1. `project.conf` の編集ガイド
+## 1. `conf.d/*.conf` の編集ガイド
 
-`project.conf`はSupervisordの標準的なINI形式で記述されます。
+`conf.d/*.conf` はSupervisordの標準的なINI形式で記述されます。
 `[program:your_service_name]`セクションを追加・編集することで、Supervisordが管理するプロセスを定義します。
 
 ### よく使う設定項目
@@ -41,7 +47,7 @@ stderr_logfile_maxbytes=0
 
 ## 2. 設定変更後の反映方法
 
-`project.conf`を編集しただけでは、Supervisordに設定が反映されません。以下のいずれかの方法で変更を反映させる必要があります。
+`conf.d/*.conf` を編集しただけでは、Supervisordに設定が反映されません。以下のいずれかの方法で変更を反映させる必要があります。
 
 ### 方法1: `supervisorctl` コマンドを使用（推奨）
 
@@ -106,11 +112,13 @@ SupervisordとProcess-Composeは、それぞれ異なる得意分野を持つプ
 
 ## 5. code-server に秘密の環境変数を渡す
 
-code-server は `start-code-server.sh` から起動する。ホストの `~/.secrets/code-server.env` があれば、その中の環境変数を読み込んでから起動するので、code-server の中のターミナルや拡張機能（MCP の設定など）が API トークンを使える。トークンはリポジトリにもイメージにも入れない。
+code-server は Feature `ghcr.io/monolithic-dev-container/features/code-server` が入れて起動する（`.devcontainer/image/devcontainer.json` の `secretsFile` で `~/.secrets/code-server.env` を指定している）。このファイルがあれば、その中の環境変数を読み込んでから起動するので、code-server の中のターミナルや拡張機能（MCP の設定など）が API トークンを使える。トークンはリポジトリにもイメージにも入れない。
 
 1. ホストで `~/.secrets/code-server.env` に `KEY=value` の形で書く。`~/.secrets` は `.devcontainer/host-scripts/setup.sh` が `700` で作り、コンテナへ bind mount される
 2. supervisord の code-server を再起動する: `supervisorctl restart code-server`
 
-ファイルが無い、読めない、`dotenv`（dotenv-cli）が無いときは、読み込まずに起動する。起動したかどうかは `/var/log/supervisor/code-server.log` の 1 行目で分かる（値そのものはログに出さない）。
+ファイルは1行ずつ読み、シェルとしては実行しない（`export ` は付けてよい、値を囲む引用符1組は外す、中身は展開しない）。読むときにファイルを本人だけが読める `600` にする。ファイルが無い・読めないときは読み込まずに起動する。読み込んだ件数は `/var/log/supervisor/code-server.log` に出るが、値そのものはログに出さない。
 
-必ず入っていてほしいキーがあれば、`project.conf` の `[program:code-server]` の `environment` に `CODE_SERVER_ENV_REQUIRED_KEYS="KEY1,KEY2"` を足す。足りないキーはログに出るが、起動は止めない。
+## 6. startretries
+
+`autorestart=true` の program には `startretries=20` を置く。supervisord の既定は 3 回で、再試行の間隔も短い。PID やメモリが一時的に足りないだけでも数十秒で使い切り、FATAL のまま戻らなくなるのを防ぐため。
