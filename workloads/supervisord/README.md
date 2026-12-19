@@ -99,3 +99,7 @@ SupervisordとProcess-Composeは、それぞれ異なる得意分野を持つプ
 ---
 
 詳細なアーキテクチャやガイドラインは `foundations/onboarding/s6-hybrid-process-management-guide.md` を参照してください。
+
+## 4. crypt-mount-reaper
+
+暗号化ディレクトリ（`*.plain`）の、使われなくなった gocryptfs マウントを一定間隔で回収する。仕組みと使い方は `products/MDC/foundations/crypt-tools.md` にある。

@@ -13,6 +13,15 @@ export PROJECT_ROOT # Export for any child scripts that might need it
 
 MOUNT_ROOT_DIR=${1}
 
+# 一括マウントの上限。gocryptfs は 1 マウントごとに十数スレッドを常駐させるため、
+# 数百件を一度にマウントするとコンテナのプロセス数の上限を使い切る。
+# 横断して読むだけなら bin/crypt-with で 1 件ずつ通す。
+CRYPT_MAX_MOUNTS="${CRYPT_MAX_MOUNTS:-20}"
+
+count_gocryptfs_mounts() {
+  grep -c ' - fuse\.gocryptfs ' /proc/self/mountinfo || true
+}
+
 cd "${PROJECT_ROOT}"
 pwd
 
@@ -26,6 +35,12 @@ find "${MOUNT_ROOT_DIR}" -maxdepth 1 -type d -name "*.encrypted" | sort | while 
 
   # .encryptedを削除
   mount_name="${dir_name%.encrypted}"
+
+  if [ "$(count_gocryptfs_mounts)" -ge "${CRYPT_MAX_MOUNTS}" ]; then
+    echo "⚠️  ${CRYPT_MAX_MOUNTS} mounts reached (CRYPT_MAX_MOUNTS). Stopping here."
+    echo "   Use bin/crypt-with to go through many directories one at a time."
+    exit 1
+  fi
 
   echo "📁 Mounting: ${mount_name}"
   ./bin/crypt-mount "${MOUNT_ROOT_DIR}/${mount_name}"

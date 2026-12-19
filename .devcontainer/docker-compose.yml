@@ -145,6 +145,10 @@ services:
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     # FUSE support for gocryptfs (crypt-mount)
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    # プロセス数の上限。gocryptfs は 1 マウントで十数スレッドを常駐させる。
+    # ベースの mount.gocryptfs は同時マウント数を既定 100 件（約 1,200 スレッド）に
+    # 抑える前提で、この上限の 3 割ほどにとどめている。値を変えるときは両方を見る。
+    pids_limit: 4096
     devices:
       - /dev/fuse:/dev/fuse
     cap_add:
