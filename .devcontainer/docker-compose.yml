@@ -34,6 +34,22 @@ services:
       - type: volume
         source: redis-data
         target: /var/lib/redis
+      # mise のツール本体・shim、mise の設定と状態を Docker Volume に置く。
+      # 初回作成時に Docker がイメージ内の内容を volume へ写す。
+      # /mise の所有権はベースの docker-entrypoint.sh が初回起動時に実ユーザーへ揃え、
+      # 以後は volume に残るので、起動のたびに /mise 全体を書き換えない。
+      # ホスト（macOS）の ~/.config/mise・~/.local/state/mise は共有しない。
+      # ベースイメージを差し替えてもこの volume は古いままなので、ツールを入れ直すときは
+      # コンテナ内で provision-mise-runtime.sh を実行するか、この3つの volume を消して作り直す。
+      - type: volume
+        source: mise-data
+        target: /mise
+      - type: volume
+        source: mise-config
+        target: /home/${UNAME:-vscode}/.config/mise
+      - type: volume
+        source: mise-state
+        target: /home/${UNAME:-vscode}/.local/state/mise
       # ホストの docker.sock を docker-host.sock としてマウントする。
       # ベースイメージの docker-sock-proxy（s6 の longrun, socat）が
       # /var/run/docker.sock を root:docker 0660 で作って中継するため、
@@ -155,3 +171,9 @@ volumes:
   redis-data:
     # 実際の volume 名: <mdc_repo>--mdc_redis-data
     # docker compose up で自動作成される
+  mise-data:
+    # 実際の volume 名: hagevvashi-info-dev-hub--mdc_mise-data
+  mise-config:
+    # 実際の volume 名: hagevvashi-info-dev-hub--mdc_mise-config
+  mise-state:
+    # 実際の volume 名: hagevvashi-info-dev-hub--mdc_mise-state

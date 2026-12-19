@@ -34,8 +34,6 @@
     "source=__HOME__/.local/share/atuin,target=/home/__UNAME__/.local/share/atuin,type=bind,consistency=cached",
     "source=__HOME__/.local/share/code-server,target=/home/__UNAME__/.local/share/code-server,type=bind,consistency=cached",
     "source=__HOME__/.local/state/claude,target=/home/__UNAME__/.local/state/claude,type=bind,consistency=cached",
-    "source=__HOME__/.local/state/mise,target=/home/__UNAME__/.local/state/mise,type=bind,consistency=cached",
-    "source=__HOME__/.config/mise,target=/home/__UNAME__/.config/mise,type=bind,consistency=cached",
     "source=__HOME__/.tmux.conf,target=/home/__UNAME__/.tmux.conf,type=bind,consistency=cached",
     "source=__HOME__/.tmux,target=/home/__UNAME__/.tmux,type=bind,consistency=cached",
     "source=__HOME__/.codex,target=/home/__UNAME__/.codex,type=bind,consistency=cached",

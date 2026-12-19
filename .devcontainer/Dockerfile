@@ -31,7 +31,8 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 # members/*/ の browse-lite 設定が ~/.cache/ms-playwright の Chromium を使うため、ここで足す。
 #
 # ユーザーを付け替える前に、ベースのダミーユーザー mdc のままで入れる。
-# /mise は mdc 所有で、起動時に docker-entrypoint.sh（Phase 1.5.1）が実ユーザーへ所有権を揃える。
+# /mise は mdc 所有のまま残す。docker-compose.yml が /mise を named volume にし、
+# 初回起動時に docker-entrypoint.sh（Phase 1.5.1）が実ユーザーへ所有権を揃える。
 # 薄い層で /mise を chown -R すると /mise 全体が層に複製されるため、ここでは chown しない。
 #
 # npm は mise が入れた node のうち最も新しい版（.mise.toml の先頭 = 既定の版）を直接使う。

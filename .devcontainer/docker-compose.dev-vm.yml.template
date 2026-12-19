@@ -66,14 +66,6 @@ services:
         target: /home/${UNAME:-vscode}/.local/state/claude
         consistency: cached
       - type: bind
-        source: __HOME__/.local/state/mise
-        target: /home/${UNAME:-vscode}/.local/state/mise
-        consistency: cached
-      - type: bind
-        source: __HOME__/.config/mise
-        target: /home/${UNAME:-vscode}/.config/mise
-        consistency: cached
-      - type: bind
         source: __HOME__/.tmux.conf
         target: /home/${UNAME:-vscode}/.tmux.conf
         consistency: cached

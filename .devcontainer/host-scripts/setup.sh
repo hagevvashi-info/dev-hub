@@ -63,11 +63,9 @@ BIND_MOUNT_FILES=(
 # __HOME__/.config/gh
 # __HOME__/.config/gcloud
 # __HOME__/.config/atuin
-# __HOME__/.config/mise
 # __HOME__/.local/share/atuin
 # __HOME__/.local/share/code-server
 # __HOME__/.local/state/claude
-# __HOME__/.local/state/mise
 # __HOME__/.codex
 # __HOME__/.tmux
 # __HOME__/.vscode-server
@@ -82,11 +80,9 @@ BIND_MOUNT_DIRS=(
   ~/.config/gh
   ~/.config/gcloud
   ~/.config/atuin
-  ~/.config/mise
   ~/.local/share/atuin
   ~/.local/share/code-server
   ~/.local/state/claude
-  ~/.local/state/mise
   ~/.codex
   ~/.tmux
   ~/.vscode-server
