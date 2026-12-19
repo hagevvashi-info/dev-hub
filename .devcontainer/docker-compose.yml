@@ -75,6 +75,13 @@ services:
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ports:
       # === 4000番台: MDC Infrastructure ===
+      # Claude Code History Viewer（process-compose で手動起動、既定は停止）
+      - target: 4012
+        published: "4012"
+        protocol: tcp
+        host_ip: 0.0.0.0
+        mode: host
+
       # code-server
       - target: 4035
         published: "4035"

@@ -110,6 +110,20 @@ processes:
     environment:
       - DIFIT_PORT=${DIFIT_PORT}
 
+  # Claude Code History Viewer（cchv-server はベースイメージに入っている）
+  # デフォルトで無効。使いたい場合は手動起動:
+  #   process-compose -p 4040 process start claude-history-viewer
+  claude-history-viewer:
+    command: "cchv-server --serve --host 0.0.0.0 --port ${CLAUDE_HISTORY_VIEWER_PORT}"
+    working_dir: "/home/${UNAME}"
+    disabled: true
+    availability:
+      restart: "on_failure"
+      backoff_seconds: 10
+      max_restarts: 3
+    environment:
+      - CLAUDE_HISTORY_VIEWER_PORT=${CLAUDE_HISTORY_VIEWER_PORT}
+
   # 環境変数監視プロセス（オプション）: 5分ごとに環境変数を出力
   env-monitor:
     command: "bash -c 'while true; do echo \"[$(date +%H:%M:%S)] HOME=${HOME} UNAME=${UNAME}\"; sleep 300; done'"
