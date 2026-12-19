@@ -1,18 +1,22 @@
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # hagevvashi.info-dev-hub DevContainer イメージ（2層構成の2層目）
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# 1層目: 公開ベースイメージ ghcr.io/monolithic-dev-container/base
-#   - ソース: https://github.com/monolithic-dev-container/images の Dockerfile（mdc-base ステージ）
-#   - ホストに依存しないダミーユーザー mdc（UID/GID 10000）でビルドされている
-#   - apt パッケージ、s6-overlay と各サービス定義、supervisord・process-compose の seed、
+# 1層目: 完成品イメージ = 公開ベース ghcr.io/monolithic-dev-container/base + Feature
+#   - 定義: .devcontainer/image/devcontainer.json（devcontainer build だけが読む）
+#   - どの完成品を使うかは MDC_IMAGE で選ぶ。値は host-scripts/prepare-mdc-image.sh が
+#     .devcontainer/.env に書き、docker-compose.yml の build args で渡る
+#       mdc-features:local                    このマシンで devcontainer build したもの（手元ビルド）
+#       <GHCR の名前>@sha256:<digest>         CI が作って置いたもの（事前ビルド）
+#   - ベースはホストに依存しないダミーユーザー mdc（UID/GID 10000）でビルドされている
+#   - apt パッケージ、s6-overlay と各サービス定義、supervisord・process-compose の重ね読み、
 #     シェル設定（/etc/skel）、mise と .mise.toml のツール群、docker-entrypoint.sh、
-#     docker.sock の境界プロキシ（socat の docker-sock-proxy）はすべてベースに入っている
-# 2層目（このファイル）: ホストのユーザーへの付け替えと、dev-hub 固有の設定だけを置く
-#
-# ベースはタグではなく digest で固定する。問題が出たら BASE_IMAGE の1行を戻せば元に戻る。
+#     docker.sock の境界プロキシ（socat の docker-sock-proxy）はベースに、
+#     code-server は Feature に入っている
+# 2層目（このファイル）: ホストのユーザーへの付け替えと、dev-hub 固有の設定だけを置く。
+#   MDC_IMAGE がどちらでも、ここから先は同じ。
 # 対応 platform: linux/amd64, linux/arm64
-ARG BASE_IMAGE=ghcr.io/monolithic-dev-container/base@sha256:0bfbe57f685f215d37bc829849e1dfa44bc88e00d48de33cb547bb04fb34f2d7
-FROM ${BASE_IMAGE}
+ARG MDC_IMAGE=mdc-features:local
+FROM ${MDC_IMAGE}
 
 ARG GID
 ARG GNAME
@@ -105,7 +109,7 @@ RUN /usr/local/bin/setup-group.sh "${GNAME}" "${GID}" && \
 # provision-mise-runtime.sh（mise ツールの入れ直し）が参照する compose プロジェクト名
 ENV MDC_COMPOSE_PROJECT_NAME=${MDC_COMPOSE_PROJECT_NAME}
 
-# dev-hub 固有: workloads/supervisord/project.conf の playwright-mcp が %(ENV_PLAYWRIGHT_MCP_PORT)s を使う。
+# dev-hub 固有: workloads/supervisord/conf.d/playwright-mcp.conf が %(ENV_PLAYWRIGHT_MCP_PORT)s を使う。
 # supervisord は未定義の ENV を参照すると設定の読み込みに失敗するため、ここで定義する。
 # 9000番台: Private services（container-internal only、EXPOSE しない）
 ENV PLAYWRIGHT_MCP_PORT=9001

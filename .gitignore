@@ -18,6 +18,7 @@ Thumbs.db
 .devcontainer/devcontainer.json
 .devcontainer/docker-compose.dev-vm.yml
 .devcontainer/tmp/
+.devcontainer/mdc-image
 
 # Environment variables
 .env

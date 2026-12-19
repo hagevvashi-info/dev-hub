@@ -6,6 +6,8 @@ services:
       context: ..
       dockerfile: .devcontainer/Dockerfile
       args:
+        # 1層目の完成品。host-scripts/prepare-mdc-image.sh が .env に書く（Dockerfile の先頭を参照）
+        MDC_IMAGE: ${MDC_IMAGE:-mdc-features:local}
         UID: ${UID:-1000}
         GID: ${GID:-1000}
         UNAME: ${UNAME:-vscode}

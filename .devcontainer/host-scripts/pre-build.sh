@@ -11,3 +11,4 @@ cd "${REPOSITORY_ROOT}"
 ./.devcontainer/host-scripts/host-debug-dispatcher.sh
 ./.devcontainer/host-scripts/generate-env.sh
 ./.devcontainer/host-scripts/load-autofs-module.sh
+./.devcontainer/host-scripts/prepare-mdc-image.sh

@@ -1,0 +1,137 @@
+name: MDC image (prebuild)
+
+# 完成品イメージ（1層目 = 公開ベース + Feature）を CI で作り、このリポジトリの GHCR に置く。
+# 定義は .devcontainer/image/devcontainer.json。各マシンが手元で devcontainer build するときと
+# 同じファイルから作る。
+#
+# 事前ビルドするかどうかは、リポジトリ（または org）の変数 MDC_PREBUILD で選ぶ。
+#   MDC_PREBUILD = true   このワークフローが作って置く。各マシンは、最後に出る
+#                         Index Digest 付きの名前を MDC_IMAGE にして pull する
+#   それ以外（未設定）    何もしない。各マシンが MDC_IMAGE=mdc-features:local で手元ビルドする
+#
+# パッケージはこのリポジトリと同じ公開範囲で作られる。
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".devcontainer/image/**"
+      - ".github/workflows/mdc-image.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mdc-image-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build ${{ matrix.arch }}
+    if: vars.MDC_PREBUILD == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set image name
+        run: |
+          set -euo pipefail
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}/mdc-features" >> "${GITHUB_ENV}"
+
+      - name: Install the Dev Container CLI
+        run: npm install -g @devcontainers/cli@0.93.0
+
+      - name: Build
+        run: |
+          set -euo pipefail
+          devcontainer build \
+            --workspace-folder . \
+            --config .devcontainer/image/devcontainer.json \
+            --image-name "${IMAGE}:${GITHUB_SHA}-${{ matrix.arch }}"
+
+      # 2層目が頼りにする中身が入っているかを、push する前に確かめる
+      - name: Check the image
+        run: |
+          set -euo pipefail
+          image="${IMAGE}:${GITHUB_SHA}-${{ matrix.arch }}"
+          docker run --rm --entrypoint /bin/bash "${image}" -c '
+            set -euo pipefail
+            test "$(cat /etc/mdc/contract)" -ge 1
+            test -f /etc/supervisor/features.d/code-server.conf
+            test -f /etc/supervisor/safe.d/code-server.conf
+            test -x /usr/local/share/mdc-features/code-server/start.sh
+            echo "contract $(cat /etc/mdc/contract), code-server Feature present"
+          '
+          test "$(docker image inspect --format '{{json .Config.Entrypoint}}' "${image}")" = '["/init"]'
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push
+        run: docker push "${IMAGE}:${GITHUB_SHA}-${{ matrix.arch }}"
+
+  merge:
+    name: Create multi-arch manifest
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Set image name
+        run: |
+          set -euo pipefail
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}/mdc-features" >> "${GITHUB_ENV}"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create and push the index
+        run: |
+          set -euo pipefail
+          docker buildx imagetools create \
+            -t "${IMAGE}:${GITHUB_SHA}" \
+            -t "${IMAGE}:latest" \
+            "${IMAGE}:${GITHUB_SHA}-amd64" \
+            "${IMAGE}:${GITHUB_SHA}-arm64"
+          digest="$(docker buildx imagetools inspect --format '{{json .Manifest.Digest}}' "${IMAGE}:${GITHUB_SHA}" | tr -d '"')"
+          if [[ ! "${digest}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "ERROR: could not read the index digest" >&2
+            exit 1
+          fi
+          {
+            echo "## MDC image"
+            echo
+            echo "Set this as MDC_IMAGE on each machine (environment variable or .devcontainer/mdc-image):"
+            echo
+            echo '```'
+            echo "${IMAGE}@${digest}"
+            echo '```'
+          } >> "${GITHUB_STEP_SUMMARY}"
+          echo "MDC_IMAGE=${IMAGE}@${digest}"
