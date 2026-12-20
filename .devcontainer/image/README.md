@@ -9,7 +9,7 @@
 | 誰が作るか | 各マシンが `devcontainer build` する | CI（`.github/workflows/mdc-image.yml`）が作って、このリポジトリの GHCR に置く |
 | 各マシンですること | ビルドする（Dev Container CLI か npx が要る） | `docker pull` するだけ |
 | `MDC_IMAGE` の値 | `mdc-features:local`（既定値） | CI の実行結果に出る `ghcr.io/…/mdc-features@sha256:<digest>` |
-| 使える経路 | Mac の VS Code、Linux VM | Mac の VS Code、Linux VM、k8s の Pod |
+| 使える経路 | Mac の VS Code、Linux VM | Mac の VS Code、Linux VM、k8s の Pod（Pod は完成品をそのまま使う） |
 
 ### org（リポジトリ）で選ぶ：事前ビルドするか
 
@@ -37,7 +37,7 @@
   ./bin/dc down && WATCH_FILE='.devcontainer/tmp/trigger.flag' ./.devcontainer/host-scripts/pre-build.sh && ./bin/dc build && ./bin/dc up -d && ./bin/dc exec -it dev /bin/bash -c "WATCH_FILE='.devcontainer/tmp/trigger.flag' ./.devcontainer/build/post-attach.sh"
   ```
 
-- **k8s の Pod**：事前ビルドの完成品から2層目を作ったイメージを使います（Pod は手元ビルドしません）。
+- **k8s の Pod**：事前ビルドの完成品をそのまま使います（Pod は手元ビルドしません）。合わせるホストのユーザーも bind mount も無いので、2層目（ユーザーの付け替え）は使わず、ベースの固定ユーザー mdc のまま `runAsUser` で動かし、PVC の持ち主は `fsGroup` で合わせます。
 
 ## 両方の道をこのマシンで確かめる
 
