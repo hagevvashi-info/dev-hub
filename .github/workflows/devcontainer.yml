@@ -86,6 +86,43 @@ jobs:
         working-directory: .devcontainer
         run: docker compose down -v || true
 
+  image-choice:
+    name: Both image choices with the verify script (${{ matrix.arch }})
+    # 本人が Mac で流す verify-mdc-image-choice.sh を、そのまま流す。
+    # 手元ビルド（mdc-features:local）と事前ビルド（GHCR の mdc-features:latest の digest）を
+    # 1回ずつ devcontainer up し、完成品の上に2層目が重なって code-server が動くことを確かめる。
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check the script parses with bash 3.2 (the bash on macOS)
+        run: docker run --rm -v "${PWD}/.devcontainer/host-scripts:/s:ro" bash:3.2 bash -n /s/verify-mdc-image-choice.sh
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker system prune -af >/dev/null
+
+      - name: Install the Dev Container CLI
+        run: npm install -g @devcontainers/cli@0.93.0
+
+      - name: Run the verify script
+        env:
+          # 今のリポジトリ名を GitHub に聞くとき、匿名の回数制限にかからないように使う
+          GITHUB_TOKEN: ${{ github.token }}
+        run: ./.devcontainer/host-scripts/verify-mdc-image-choice.sh
+
   two-clones:
     name: Two clones side by side (devcontainer up)
     # 同じマシンに clone が2つあるとき、devcontainer up がそれぞれ自分の clone のコンテナを
