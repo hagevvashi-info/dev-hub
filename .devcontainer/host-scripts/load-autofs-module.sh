@@ -14,7 +14,7 @@
 # Docker の VM が何であっても同じ手順で届くためである。
 #
 # 読み込めなくても DevContainer の起動は止めない。autofs が無いとき、コンテナ側は
-# 警告を出してアクセス駆動マウントを諦め、bin/crypt-mount による手動マウントだけが使える。
+# 警告を出してアクセス駆動マウントを諦め、crypt-mount による手動マウントだけが使える。
 
 set -uo pipefail
 
@@ -36,6 +36,6 @@ if docker run --rm --privileged --pid=host "${IMAGE}" nsenter -t 1 -m -- modprob
    && kernel_has_autofs; then
   echo "✅ autofs: loaded"
 else
-  echo "⚠️  autofs: could not load. Access-driven crypt mounts are off; use bin/crypt-mount by hand." >&2
+  echo "⚠️  autofs: could not load. Access-driven crypt mounts are off; use crypt-mount by hand." >&2
 fi
 exit 0

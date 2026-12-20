@@ -19,7 +19,7 @@ if grep -qw autofs /proc/filesystems && ! pgrep -x automount >/dev/null; then
      && sudo -n env PATH="/command:${PATH}" s6-svc -r /run/service/autofs-daemon; then
     echo "✅ autofs: automount started"
   else
-    echo "⚠️  autofs: could not start automount; use bin/crypt-mount by hand"
+    echo "⚠️  autofs: could not start automount; use crypt-mount by hand"
   fi
 fi
 
