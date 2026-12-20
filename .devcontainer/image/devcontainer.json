@@ -4,7 +4,7 @@
   // 2層目（../Dockerfile）は、できた完成品を FROM ${MDC_IMAGE} で使う。
   // 使い方と選び方は ./README.md。
   "name": "mdc-features",
-  "image": "ghcr.io/monolithic-dev-container/base@sha256:03aa1f3f4e83ce2d96df07af35349fef6c483e7a86db4d2d8ae510efaab64c40",
+  "image": "ghcr.io/monolithic-dev-container/base@sha256:e80c784ed44340bf1356715f23817dc26c8fead964130bdede6b5fe5c0e82528",
   "features": {
     // ポートの既定は 4035。起動時に変えるときは、コンテナの環境変数 MDC_CODE_SERVER_PORT を使う。
     // ~/.secrets/code-server.env があれば、起動前にその環境変数を読み込む（workloads/supervisord/README.md の 5）
