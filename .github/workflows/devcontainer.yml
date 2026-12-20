@@ -70,12 +70,25 @@ jobs:
             sleep 5
           done
           echo "${status}"
-          for name in code-server redis nginx miniserve symlink-watch log-forwarder; do
+          for name in code-server crypt-mount-reaper redis nginx miniserve symlink-watch log-forwarder; do
             grep -Eq "^${name} +RUNNING" <<< "${status}" || { echo "ERROR: ${name} is not RUNNING" >&2; exit 1; }
           done
           docker compose exec -T dev curl -fsS http://127.0.0.1:4035/healthz
           echo
           docker compose exec -T dev curl -fsS -o /dev/null -w 'supervisord web UI: %{http_code}\n' -u admin:admin http://127.0.0.1:4222/
+
+      - name: Check the parts that come from Features
+        # docker-socket: the host user in the container reaches the runner's Docker through the relay.
+        # encrypted-dirs: the crypt commands are on PATH (the reaper is checked with the services above).
+        # host-repos: its s6 oneshot ran at start.
+        working-directory: .devcontainer
+        run: |
+          set -euo pipefail
+          docker compose exec -T -u "$(whoami)" dev docker version --format 'docker server {{.Server.Version}} via the relay'
+          docker compose exec -T -u "$(whoami)" dev sh -c 'command -v crypt-mount && command -v gocryptfs && command -v age'
+          oneshots="$(docker compose exec -T dev /command/s6-rc -a list)"
+          grep -qx host-repos <<< "${oneshots}" || { echo "ERROR: the host-repos s6 oneshot did not run" >&2; exit 1; }
+          echo "host-repos: ran at start"
 
       - name: Check bin/dc exec enters as the host user
         # Linux VM の入り方（./bin/dc exec）。コマンド側の -u（id -u）を、bin/dc 自身の
