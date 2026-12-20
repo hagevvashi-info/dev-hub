@@ -1,5 +1,5 @@
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-# hagevvashi.info-dev-hub DevContainer イメージ（2層構成の2層目）
+# dev-hub DevContainer イメージ（2層構成の2層目）
 # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 # 1層目: 完成品イメージ = 公開ベース ghcr.io/monolithic-dev-container/base + Feature
 #   - 定義: .devcontainer/image/devcontainer.json（devcontainer build だけが読む）

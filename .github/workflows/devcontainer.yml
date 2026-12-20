@@ -149,19 +149,22 @@ jobs:
             curl -fsS "http://127.0.0.1:${port}/healthz"
             echo "  <- ${project} (${folder}) code-server on host port ${port}"
           }
-          check hagevvashi-info-dev-hub--mdc . 4035
+          # 1つ目のプロジェクト名は、generate-env.sh がフォルダ名から決めて .env に書いたもの
+          first="$(sed -n 's/^MDC_COMPOSE_PROJECT_NAME="\(.*\)"$/\1/p' .devcontainer/.env)"
+          echo "first clone: ${first}"
+          check "${first}" . 4035
           check devhub-pr85--mdc "${SECOND}" 4135
 
       - name: Show logs
         if: always()
         run: |
-          for p in hagevvashi-info-dev-hub--mdc devhub-pr85--mdc; do
+          for p in "$(sed -n 's/^MDC_COMPOSE_PROJECT_NAME="\(.*\)"$/\1/p' .devcontainer/.env)" devhub-pr85--mdc; do
             docker compose -p "${p}" logs --no-color --tail 80 dev || true
           done
 
       - name: Stop
         if: always()
         run: |
-          for p in hagevvashi-info-dev-hub--mdc devhub-pr85--mdc; do
+          for p in "$(sed -n 's/^MDC_COMPOSE_PROJECT_NAME="\(.*\)"$/\1/p' .devcontainer/.env)" devhub-pr85--mdc; do
             docker compose -p "${p}" down -v || true
           done

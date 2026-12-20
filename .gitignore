@@ -20,6 +20,7 @@ Thumbs.db
 .devcontainer/tmp/
 .devcontainer/mdc-image
 .devcontainer/mdc-port-offset
+.devcontainer/mdc-compose-project-name
 
 # Environment variables
 .env

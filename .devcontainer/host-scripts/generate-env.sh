@@ -14,8 +14,12 @@ MDC_REPO_ROOT=$(basename "$(cd "${REPOSITORY_ROOT}" && pwd)")
 
 # compose のプロジェクト名は clone（フォルダ名）ごとに変える。
 # 同じマシンに clone が2つあっても、コンテナ・volume・devcontainer up の対象が混ざらないようにするため。
-# フォルダ名 hagevvashi.info-dev-hub からは従来と同じ hagevvashi-info-dev-hub--mdc になる。
-# 環境変数 MDC_COMPOSE_PROJECT_NAME で上書きできる。
+# 例: フォルダ名 dev-hub なら dev-hub--mdc、改名前の hagevvashi.info-dev-hub なら hagevvashi-info-dev-hub--mdc。
+# 環境変数 MDC_COMPOSE_PROJECT_NAME か .devcontainer/mdc-compose-project-name（git 管理外、1行）で上書きできる。
+# volume（redis-data、mise-*）はプロジェクト名ごとにできるので、以前の volume を使い続けたいときは以前の名前を書く。
+if [ -z "${MDC_COMPOSE_PROJECT_NAME:-}" ] && [ -f .devcontainer/mdc-compose-project-name ]; then
+  MDC_COMPOSE_PROJECT_NAME="$(tr -d '[:space:]' < .devcontainer/mdc-compose-project-name)"
+fi
 if [ -z "${MDC_COMPOSE_PROJECT_NAME:-}" ]; then
   MDC_COMPOSE_PROJECT_NAME="$(printf '%s' "${MDC_REPO_ROOT}" | tr '[:upper:]' '[:lower:]' | sed -e 's/[^a-z0-9_-]/-/g' -e 's/^[^a-z0-9]*//')--mdc"
 fi

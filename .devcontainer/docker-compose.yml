@@ -1,5 +1,5 @@
 # clone ごとに変える（host-scripts/generate-env.sh が .env に書く。フォルダ名から決まる）
-name: ${MDC_COMPOSE_PROJECT_NAME:-hagevvashi-info-dev-hub--mdc}
+name: ${MDC_COMPOSE_PROJECT_NAME:-dev-hub--mdc}
 
 services:
   dev:
@@ -15,7 +15,7 @@ services:
         GNAME: ${GNAME:-vscode}
         MDC_REPO_ROOT: ${MDC_REPO_ROOT}
         # 上の name: と揃える（provision-mise-runtime.sh が参照する）
-        MDC_COMPOSE_PROJECT_NAME: ${MDC_COMPOSE_PROJECT_NAME:-hagevvashi-info-dev-hub--mdc}
+        MDC_COMPOSE_PROJECT_NAME: ${MDC_COMPOSE_PROJECT_NAME:-dev-hub--mdc}
     volumes:
       # <MonolithicDevContainerレポジトリ名> リポジトリ全体をバインドマウント
       - type: bind
