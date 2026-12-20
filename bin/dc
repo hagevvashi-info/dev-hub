@@ -91,20 +91,33 @@ case "${1:-}" in
     ;;
 esac
 
+# exec の -u・--user は、サービス名より前のオプションだけを見る。
+# 引数全体から探すと、コマンド側の id -u などを -u の指定と取り違えて、root で入ってしまう。
+has_user_option() {
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      -u|--user|--user=*|-u?*) return 0 ;;
+      -e|--env|-w|--workdir|--index) shift ;;
+      --) return 1 ;;
+      -*) ;;
+      *) return 1 ;;
+    esac
+    shift
+  done
+  return 1
+}
+
 # exec サブコマンドの場合のみ -u フラグを自動付与
 if [ "${1:-}" = "exec" ]; then
   shift  # "exec" を引数から削除
 
-  # 既に -u または --user が指定されている場合はそのまま実行
-  case "$*" in
-    *-u*|*--user*)
-      exec ${COMPOSE_CMD} exec "$@"
-      ;;
-    *)
-      # -u ${USER} を自動付与
-      exec ${COMPOSE_CMD} exec -u "${USER}" "$@"
-      ;;
-  esac
+  if has_user_option "$@"; then
+    # 既に -u または --user が指定されている場合はそのまま実行
+    exec ${COMPOSE_CMD} exec "$@"
+  else
+    # -u ${USER} を自動付与
+    exec ${COMPOSE_CMD} exec -u "${USER}" "$@"
+  fi
 else
   # exec 以外のサブコマンドはそのまま実行
   exec ${COMPOSE_CMD} "$@"
