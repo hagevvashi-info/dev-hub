@@ -1,4 +1,5 @@
-name: hagevvashi-info-dev-hub--mdc
+# clone ごとに変える（host-scripts/generate-env.sh が .env に書く。フォルダ名から決まる）
+name: ${MDC_COMPOSE_PROJECT_NAME:-dev-hub--mdc}
 
 services:
   dev:
@@ -6,12 +7,15 @@ services:
       context: ..
       dockerfile: .devcontainer/Dockerfile
       args:
+        # 1層目の完成品。host-scripts/prepare-mdc-image.sh が .env に書く（Dockerfile の先頭を参照）
+        MDC_IMAGE: ${MDC_IMAGE:-mdc-features:local}
         UID: ${UID:-1000}
         GID: ${GID:-1000}
         UNAME: ${UNAME:-vscode}
         GNAME: ${GNAME:-vscode}
         MDC_REPO_ROOT: ${MDC_REPO_ROOT}
-        DOCKER_GID: ${DOCKER_GID}
+        # 上の name: と揃える（provision-mise-runtime.sh が参照する）
+        MDC_COMPOSE_PROJECT_NAME: ${MDC_COMPOSE_PROJECT_NAME:-dev-hub--mdc}
     volumes:
       # <MonolithicDevContainerレポジトリ名> リポジトリ全体をバインドマウント
       - type: bind
@@ -22,14 +26,40 @@ services:
       - type: volume
         source: repos
         target: /home/${UNAME:-vscode}/${MDC_REPO_ROOT:-dev-hub}/repos
+      # 同じ volume を ~/repos にもマウントする。
+      # ベースイメージの docker-entrypoint.sh は ~/repos を集約先として扱い、
+      # root 所有なら非再帰で所有権を直す（旧 entrypoint が張っていた
+      # ~/repos -> <repo>/repos の symlink は作らない）
+      - type: volume
+        source: repos
+        target: /home/${UNAME:-vscode}/repos
       # Redis データディレクトリを Docker Volume でマウント
       - type: volume
         source: redis-data
         target: /var/lib/redis
-      # /var/run/docker.sock をマウント ― Docker from Docker のための設定
+      # mise のツール本体・shim、mise の設定と状態を Docker Volume に置く。
+      # 初回作成時に Docker がイメージ内の内容を volume へ写す。
+      # /mise の所有権はベースの docker-entrypoint.sh が初回起動時に実ユーザーへ揃え、
+      # 以後は volume に残るので、起動のたびに /mise 全体を書き換えない。
+      # ホスト（macOS）の ~/.config/mise・~/.local/state/mise は共有しない。
+      # ベースイメージを差し替えてもこの volume は古いままなので、ツールを入れ直すときは
+      # コンテナ内で provision-mise-runtime.sh を実行するか、この3つの volume を消して作り直す。
+      - type: volume
+        source: mise-data
+        target: /mise
+      - type: volume
+        source: mise-config
+        target: /home/${UNAME:-vscode}/.config/mise
+      - type: volume
+        source: mise-state
+        target: /home/${UNAME:-vscode}/.local/state/mise
+      # ホストの docker.sock を docker-host.sock としてマウントする。
+      # ベースイメージの docker-sock-proxy（s6 の longrun, socat）が
+      # /var/run/docker.sock を root:docker 0660 で作って中継するため、
+      # ホスト側ソケットの GID をイメージに焼き込む必要がない
       - type: bind
         source: /var/run/docker.sock
-        target: /var/run/docker.sock
+        target: /var/run/docker-host.sock
     working_dir: /home/${UNAME:-vscode}/${MDC_REPO_ROOT:-dev-hub}
 
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -43,56 +73,65 @@ services:
     # 新しいポートを追加する場合:
     # 1. 4000番台（インフラ）または8000番台（アプリ）から選択
     # 2. Dockerfile の EXPOSE に追加
-    # 3. 以下に追加（long syntax推奨）
-    # 4. コンテナを再構築
+    # 3. 以下に追加（long syntax推奨）。published は "${MDC_PORT_<名前>:-<既定>}" にする
+    # 4. host-scripts/generate-env.sh に MDC_PORT_<名前>（既定 + MDC_PORT_OFFSET）を足す
+    #    （同じマシンで2つの clone を同時に動かすとき、オフセットでホスト側のポートをずらすため）
+    # 5. コンテナを再構築
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     ports:
       # === 4000番台: MDC Infrastructure ===
+      # Claude Code History Viewer（process-compose で手動起動、既定は停止）
+      - target: 4012
+        published: "${MDC_PORT_CCHV:-4012}"
+        protocol: tcp
+        host_ip: 0.0.0.0
+        mode: host
+
       # code-server
       - target: 4035
-        published: "4035"
+        published: "${MDC_PORT_CODE_SERVER:-4035}"
         protocol: tcp
         host_ip: 0.0.0.0
         mode: host
 
       # supervisord
       - target: 4222
-        published: "4222"
+        published: "${MDC_PORT_SUPERVISORD:-4222}"
         protocol: tcp
         host_ip: 0.0.0.0
         mode: host
 
       # process-compose
       - target: 4040
-        published: "4040"
+        published: "${MDC_PORT_PROCESS_COMPOSE:-4040}"
         protocol: tcp
         host_ip: 0.0.0.0
         mode: host
 
       # difit
       - target: 4025
-        published: "4025"
+        published: "${MDC_PORT_DIFIT:-4025}"
         protocol: tcp
         host_ip: 0.0.0.0
         mode: host
 
       # nginx (process-compose dashboard)
       - target: 4802
-        published: "4802"
+        published: "${MDC_PORT_NGINX_DASHBOARD:-4802}"
         protocol: tcp
         host_ip: 0.0.0.0
         mode: host
 
       # redisinsight
       - target: 4803
-        published: "4803"
+        published: "${MDC_PORT_REDISINSIGHT:-4803}"
         protocol: tcp
         host_ip: 0.0.0.0
         mode: host
       
       # nginx (static-file-server)
       - target: 4001
-        published: "4001"
+        published: "${MDC_PORT_STATIC_FILE_SERVER:-4001}"
         protocol: tcp
         host_ip: 0.0.0.0
         mode: host
@@ -103,7 +142,7 @@ services:
 
       # Slack MCP OAuth callback
       - target: 3118
-        published: "3118"
+        published: "${MDC_PORT_SLACK_MCP_OAUTH:-3118}"
         protocol: tcp
         host_ip: 0.0.0.0
         mode: host
@@ -111,6 +150,10 @@ services:
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
     # FUSE support for gocryptfs (crypt-mount)
     # ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+    # プロセス数の上限。gocryptfs は 1 マウントで十数スレッドを常駐させる。
+    # ベースの mount.gocryptfs は同時マウント数を既定 100 件（約 1,200 スレッド）に
+    # 抑える前提で、この上限の 3 割ほどにとどめている。値を変えるときは両方を見る。
+    pids_limit: 4096
     devices:
       - /dev/fuse:/dev/fuse
     cap_add:
@@ -142,5 +185,11 @@ volumes:
   repos:
     external: true
   redis-data:
-    # 実際の volume 名: <mdc_repo>--mdc_redis-data
+    # 実際の volume 名: <プロジェクト名>_redis-data
     # docker compose up で自動作成される
+  mise-data:
+    # 実際の volume 名: <プロジェクト名>_mise-data
+  mise-config:
+    # 実際の volume 名: <プロジェクト名>_mise-config
+  mise-state:
+    # 実際の volume 名: <プロジェクト名>_mise-state

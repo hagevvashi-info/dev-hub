@@ -1,0 +1,170 @@
+name: Dev container
+
+# 手元ビルドの道（MDC_IMAGE=mdc-features:local）を、Linux VM と同じ並びで通す。
+#   pre-build.sh 相当（generate-env.sh → prepare-mdc-image.sh）→ docker compose build → up
+# そのうえで、Feature の code-server とこのリポジトリの supervisord の設定（conf.d）が
+# 動いていることを確かめる。事前ビルドの道は mdc-image.yml が作る完成品で確かめる。
+
+on:
+  pull_request:
+    paths:
+      - ".devcontainer/**"
+      - "workloads/supervisord/**"
+      - ".github/workflows/devcontainer.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local-build:
+    name: Local build (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker system prune -af >/dev/null
+          df -h /
+
+      - name: Install the Dev Container CLI
+        run: npm install -g @devcontainers/cli@0.93.0
+
+      - name: Prepare (as pre-build.sh does)
+        run: |
+          set -euo pipefail
+          docker volume create repos
+          ./.devcontainer/host-scripts/generate-env.sh
+          ./.devcontainer/host-scripts/prepare-mdc-image.sh
+          grep -q '^MDC_IMAGE="mdc-features:local"$' .devcontainer/.env
+
+      - name: Build and start (as ./bin/dc build and up -d do)
+        working-directory: .devcontainer
+        run: |
+          set -euo pipefail
+          docker compose build
+          docker compose up -d
+
+      - name: Check services
+        working-directory: .devcontainer
+        run: |
+          set -euo pipefail
+          status=""
+          for _ in $(seq 1 60); do
+            status="$(docker compose exec -T dev supervisorctl status 2>/dev/null || true)"
+            if grep -Eq '^code-server +RUNNING' <<< "${status}"; then break; fi
+            sleep 5
+          done
+          echo "${status}"
+          for name in code-server redis nginx miniserve symlink-watch log-forwarder; do
+            grep -Eq "^${name} +RUNNING" <<< "${status}" || { echo "ERROR: ${name} is not RUNNING" >&2; exit 1; }
+          done
+          docker compose exec -T dev curl -fsS http://127.0.0.1:4035/healthz
+          echo
+          docker compose exec -T dev curl -fsS -o /dev/null -w 'supervisord web UI: %{http_code}\n' -u admin:admin http://127.0.0.1:4222/
+
+      - name: Show logs
+        if: always()
+        working-directory: .devcontainer
+        run: docker compose logs --no-color --tail 200 dev || true
+
+      - name: Stop
+        if: always()
+        working-directory: .devcontainer
+        run: docker compose down -v || true
+
+  two-clones:
+    name: Two clones side by side (devcontainer up)
+    # 同じマシンに clone が2つあるとき、devcontainer up がそれぞれ自分の clone のコンテナを
+    # 作って起動すること（compose のプロジェクト名とホスト側のポートが clone ごとに分かれること）を確かめる
+    runs-on: ubuntu-24.04
+    env:
+      SECOND: ${{ github.workspace }}/../devhub-pr85
+      # Dev Container CLI 0.93.0 は compose で /tmp に置いた Dockerfile を使い、bake 経由の
+      # docker compose build がその読み取りに --allow=fs.read を求めて止まる。bake を使わせない。
+      COMPOSE_BAKE: "false"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker system prune -af >/dev/null
+
+      - name: Install the Dev Container CLI
+        run: npm install -g @devcontainers/cli@0.93.0
+
+      - name: Make the second clone (port offset 100)
+        run: |
+          set -euo pipefail
+          cp -a . "${SECOND}"
+          echo 100 > "${SECOND}/.devcontainer/mdc-port-offset"
+          docker volume create repos
+
+      - name: Up the first clone
+        run: |
+          set -euo pipefail
+          ./.devcontainer/host-scripts/setup.sh
+          devcontainer up --workspace-folder .
+
+      - name: Up the second clone
+        run: |
+          set -euo pipefail
+          cd "${SECOND}"
+          ./.devcontainer/host-scripts/setup.sh
+          devcontainer up --workspace-folder .
+
+      - name: Check that both run, each with its own clone
+        run: |
+          set -euo pipefail
+          docker ps --format '{{.Names}}  {{.Label "com.docker.compose.project"}}  {{.Ports}}'
+          check() {
+            local project="$1" folder="$2" port="$3"
+            local id
+            id="$(docker ps -q --filter "label=com.docker.compose.project=${project}" --filter label=com.docker.compose.service=dev)"
+            test -n "${id}" || { echo "ERROR: no running container for ${project}" >&2; return 1; }
+            local mounts
+            mounts="$(docker inspect --format '{{range .Mounts}}{{.Source}} {{.Destination}}{{"\n"}}{{end}}' "${id}")"
+            grep -q "^$(cd "${folder}" && pwd) /home/" <<< "${mounts}" || { echo "ERROR: ${project} does not mount ${folder}" >&2; return 1; }
+            for _ in $(seq 1 60); do
+              curl -fsS "http://127.0.0.1:${port}/healthz" >/dev/null 2>&1 && break
+              sleep 5
+            done
+            curl -fsS "http://127.0.0.1:${port}/healthz"
+            echo "  <- ${project} (${folder}) code-server on host port ${port}"
+          }
+          # 1つ目のプロジェクト名は、generate-env.sh がフォルダ名から決めて .env に書いたもの
+          first="$(sed -n 's/^MDC_COMPOSE_PROJECT_NAME="\(.*\)"$/\1/p' .devcontainer/.env)"
+          echo "first clone: ${first}"
+          check "${first}" . 4035
+          check devhub-pr85--mdc "${SECOND}" 4135
+
+      - name: Show logs
+        if: always()
+        run: |
+          for p in "$(sed -n 's/^MDC_COMPOSE_PROJECT_NAME="\(.*\)"$/\1/p' .devcontainer/.env)" devhub-pr85--mdc; do
+            docker compose -p "${p}" logs --no-color --tail 80 dev || true
+          done
+
+      - name: Stop
+        if: always()
+        run: |
+          for p in "$(sed -n 's/^MDC_COMPOSE_PROJECT_NAME="\(.*\)"$/\1/p' .devcontainer/.env)" devhub-pr85--mdc; do
+            docker compose -p "${p}" down -v || true
+          done

@@ -10,7 +10,7 @@ set -euo pipefail
 #   2. *.plain/ ディレクトリを空にする
 #
 # 依存:
-#   - fusermount (FUSE utilities)
+#   - fusermount3 / fusermount (FUSE utilities)。どちらも無ければ sudo umount
 # =============================================================================
 
 usage() {
@@ -30,12 +30,26 @@ if [ $# -ne 1 ]; then
   usage
 fi
 
-BASE_NAME="$1"
+BASE_NAME="${1%/}"
+BASE_NAME="${BASE_NAME%.plain}"
+BASE_NAME="${BASE_NAME%.encrypted}"
 ENCRYPTED_DIR="${BASE_NAME}.encrypted"
 PLAIN_DIR="${BASE_NAME}.plain"
 
-# マウント確認
-if ! mountpoint -q "$PLAIN_DIR" 2>/dev/null; then
+# FUSE の解除コマンド。fuse3 は fusermount3 だけを入れ、fusermount は入れないことがある
+fuse_unmount() {
+  if command -v fusermount3 >/dev/null 2>&1; then
+    fusermount3 -u "$@"
+  elif command -v fusermount >/dev/null 2>&1; then
+    fusermount -u "$@"
+  else
+    sudo umount "$@"
+  fi
+}
+
+# マウント確認（autofs の待機用マウントだけが残っている状態は「マウントされていない」扱い）
+target="$(readlink -f "$PLAIN_DIR" 2>/dev/null || echo "$PLAIN_DIR")"
+if ! awk -v t="$target" '$5 == t && / - fuse\.gocryptfs / { found = 1 } END { exit !found }' /proc/self/mountinfo 2>/dev/null; then
   echo "Not mounted: $PLAIN_DIR"
   echo "(Already unmounted or was never mounted)"
   exit 0
@@ -44,7 +58,7 @@ fi
 # アンマウント
 echo "Unmounting: $PLAIN_DIR"
 
-if fusermount -u "$PLAIN_DIR"; then
+if fuse_unmount "$PLAIN_DIR"; then
   echo "Unmounted successfully!"
   echo ""
   echo "Encrypted files are in: $ENCRYPTED_DIR/"
@@ -61,6 +75,6 @@ else
   echo "  - A process is using files in $PLAIN_DIR/" >&2
   echo "" >&2
   echo "Force unmount (may lose data):" >&2
-  echo "  fusermount -uz $PLAIN_DIR" >&2
+  echo "  bin/crypt-umount-all --force $BASE_NAME" >&2
   exit 1
 fi

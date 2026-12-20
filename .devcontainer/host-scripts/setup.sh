@@ -55,6 +55,7 @@ BIND_MOUNT_FILES=(
 # Directories
 # __HOME__/.git
 # __HOME__/.ssh
+# __HOME__/.secrets
 # __HOME__/.aws
 # __HOME__/.gemini
 # __HOME__/.claude
@@ -63,17 +64,16 @@ BIND_MOUNT_FILES=(
 # __HOME__/.config/gh
 # __HOME__/.config/gcloud
 # __HOME__/.config/atuin
-# __HOME__/.config/mise
 # __HOME__/.local/share/atuin
 # __HOME__/.local/share/code-server
 # __HOME__/.local/state/claude
-# __HOME__/.local/state/mise
 # __HOME__/.codex
 # __HOME__/.tmux
 # __HOME__/.vscode-server
 BIND_MOUNT_DIRS=(
   ~/.git
   ~/.ssh
+  ~/.secrets
   ~/.aws
   ~/.gemini
   ~/.claude
@@ -82,11 +82,9 @@ BIND_MOUNT_DIRS=(
   ~/.config/gh
   ~/.config/gcloud
   ~/.config/atuin
-  ~/.config/mise
   ~/.local/share/atuin
   ~/.local/share/code-server
   ~/.local/state/claude
-  ~/.local/state/mise
   ~/.codex
   ~/.tmux
   ~/.vscode-server
@@ -95,6 +93,9 @@ BIND_MOUNT_DIRS=(
 for A_BIND_MOUNT_DIR in "${BIND_MOUNT_DIRS[@]}"; do
   mkdir -p "${A_BIND_MOUNT_DIR}" || echo "Warning: Failed to create ${A_BIND_MOUNT_DIR}"
 done
+
+# ~/.secrets は秘密の置き場所なので、本人以外から読めないようにする
+chmod 700 ~/.secrets || echo "Warning: Failed to chmod ~/.secrets"
 
 for A_BIND_MOUNT_FILE in "${BIND_MOUNT_FILES[@]}"; do
   touch "${A_BIND_MOUNT_FILE}" || echo "Warning: Failed to create ${A_BIND_MOUNT_FILE}"

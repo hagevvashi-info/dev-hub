@@ -21,6 +21,7 @@
     "source=__HOME__/.bash_history,target=/home/__UNAME__/.bash_history,type=bind,consistency=cached",
     "source=__HOME__/.git,target=/home/__UNAME__/.git,type=bind,consistency=cached",
     "source=__HOME__/.ssh,target=/home/__UNAME__/.ssh,type=bind,consistency=cached",
+    "source=__HOME__/.secrets,target=/home/__UNAME__/.secrets,type=bind,consistency=cached",
     "source=__HOME__/.gitconfig,target=/home/__UNAME__/.gitconfig,type=bind,consistency=cached",
     "source=__HOME__/.aws,target=/home/__UNAME__/.aws,type=bind,consistency=cached",
     "source=__HOME__/.gemini,target=/home/__UNAME__/.gemini,type=bind,consistency=cached",
@@ -34,17 +35,11 @@
     "source=__HOME__/.local/share/atuin,target=/home/__UNAME__/.local/share/atuin,type=bind,consistency=cached",
     "source=__HOME__/.local/share/code-server,target=/home/__UNAME__/.local/share/code-server,type=bind,consistency=cached",
     "source=__HOME__/.local/state/claude,target=/home/__UNAME__/.local/state/claude,type=bind,consistency=cached",
-    "source=__HOME__/.local/state/mise,target=/home/__UNAME__/.local/state/mise,type=bind,consistency=cached",
-    "source=__HOME__/.config/mise,target=/home/__UNAME__/.config/mise,type=bind,consistency=cached",
     "source=__HOME__/.tmux.conf,target=/home/__UNAME__/.tmux.conf,type=bind,consistency=cached",
     "source=__HOME__/.tmux,target=/home/__UNAME__/.tmux,type=bind,consistency=cached",
     "source=__HOME__/.codex,target=/home/__UNAME__/.codex,type=bind,consistency=cached",
     "source=__HOME__/.vscode-server,target=/home/__UNAME__/.vscode-server,type=bind,consistency=cached",
   ],
-
-  "features": {
-    "ghcr.io/devcontainers/features/docker-from-docker:1": {}
-  },
 
   "customizations": {
     "vscode": {
