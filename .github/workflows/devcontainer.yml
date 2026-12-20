@@ -9,6 +9,7 @@ on:
   pull_request:
     paths:
       - ".devcontainer/**"
+      - "bin/dc"
       - "workloads/supervisord/**"
       - ".github/workflows/devcontainer.yml"
   workflow_dispatch:
@@ -75,6 +76,17 @@ jobs:
           docker compose exec -T dev curl -fsS http://127.0.0.1:4035/healthz
           echo
           docker compose exec -T dev curl -fsS -o /dev/null -w 'supervisord web UI: %{http_code}\n' -u admin:admin http://127.0.0.1:4222/
+
+      - name: Check bin/dc exec enters as the host user
+        # Linux VM の入り方（./bin/dc exec）。コマンド側の -u（id -u）を、bin/dc 自身の
+        # -u の指定と取り違えないこと（取り違えると -u を足さず root で入る）
+        run: |
+          set -euo pipefail
+          ./.devcontainer/host-scripts/setup.sh >/dev/null
+          test "$(./bin/dc exec -T dev id -un | tr -d '\r')" = "$(whoami)"
+          test "$(./bin/dc exec -T dev id -u | tr -d '\r')" = "$(id -u)"
+          test "$(./bin/dc exec -T -u root dev id -u | tr -d '\r')" = "0"
+          echo "bin/dc exec: $(whoami) (UID $(id -u)) by default, root with -u root"
 
       - name: Show logs
         if: always()
