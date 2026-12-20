@@ -39,6 +39,16 @@
 
 - **k8s の Pod**：事前ビルドの完成品から2層目を作ったイメージを使います（Pod は手元ビルドしません）。
 
+## 両方の道をこのマシンで確かめる
+
+`.devcontainer/host-scripts/verify-mdc-image-choice.sh` が、手元ビルドと事前ビルドを1回ずつ流して確かめます。いま使っている clone とコンテナには触りません（一時フォルダの clone を、別の compose プロジェクト名 `mdc-verify--mdc` と別のポート（code-server は 4335）で起動し、終わったら止めて消します）。
+
+```bash
+./.devcontainer/host-scripts/verify-mdc-image-choice.sh
+```
+
+引数を省くと、GHCR の `mdc-features:latest` の digest を調べて事前ビルドの値に使います。値を決めて流すときは、digest 付きの名前を引数に渡します。CI（`devcontainer.yml` の `image-choice`）も同じスクリプトを amd64・arm64 で流しています。
+
 ## 実行時に変える値
 
 Feature のポートなどは、コンテナの環境変数で起動時に変えられます（例：code-server の `MDC_CODE_SERVER_PORT`、既定 4035）。`devcontainer.json` の `containerEnv` などは Compose では効かないので、`docker-compose.yml` の `environment` に書きます。
