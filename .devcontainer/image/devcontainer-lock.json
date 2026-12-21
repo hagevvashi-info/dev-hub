@@ -14,11 +14,6 @@
       "version": "1.0.0",
       "resolved": "ghcr.io/monolithic-dev-container/features/encrypted-dirs@sha256:25f96348977d40f3c16f40ec85bc9cb6e6da92b57e82a1e3ac8b4798c085ab2e",
       "integrity": "sha256:25f96348977d40f3c16f40ec85bc9cb6e6da92b57e82a1e3ac8b4798c085ab2e"
-    },
-    "ghcr.io/monolithic-dev-container/features/host-repos:1": {
-      "version": "1.0.0",
-      "resolved": "ghcr.io/monolithic-dev-container/features/host-repos@sha256:ddc5473ec634bdef75a14e177973ad0e3909dd8882230f1648dc947599ef859e",
-      "integrity": "sha256:ddc5473ec634bdef75a14e177973ad0e3909dd8882230f1648dc947599ef859e"
     }
   }
 }
