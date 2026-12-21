@@ -28,10 +28,10 @@ ${USERS}
 EOF
 echo "✅ User list written to ${MOUNT_DIR}.users"
 
-./bin/crypt-setup "${MOUNT_DIR}"
+crypt-setup "${MOUNT_DIR}"
 echo "✅ Setup completed for ${MOUNT_DIR}!"
 
-./bin/crypt-mount "${MOUNT_DIR}"
+crypt-mount "${MOUNT_DIR}"
 echo "✅ Mounted ${MOUNT_DIR} successfully!"
 
 rm -rf "${MOUNT_DIR}"

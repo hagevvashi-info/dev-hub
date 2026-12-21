@@ -27,8 +27,8 @@
 
 DevContainer の中では、`.plain/` を開くだけでマウントされる（アクセス駆動マウント）。手でマウントする必要は無い。
 
-1. コンテナ起動時に、ベースイメージの `autofs-setup` がリポジトリ内の `*.encrypted` を探し、autofs のマップ（`/etc/auto.crypt-direct`）を作る
-2. `.plain/` を開くと、automount がベースイメージの `mount.gocryptfs` を呼ぶ。`mount.gocryptfs` は、パスから利用者を決め、その人の `~/.ssh` の秘密鍵で `.masterkey.age` を復号してマウントする
+1. コンテナ起動時に、Feature `encrypted-dirs` の `autofs-setup` がリポジトリ内の `*.encrypted` を探し、autofs のマップ（`/etc/auto.crypt-direct`）を作る
+2. `.plain/` を開くと、automount がFeature `encrypted-dirs` の `mount.gocryptfs` を呼ぶ。`mount.gocryptfs` は、パスから利用者を決め、その人の `~/.ssh` の秘密鍵で `.masterkey.age` を復号してマウントする
 3. 使われなくなったマウントは、supervisord の `crypt-mount-reaper` が一定間隔（既定 300 秒）で回収する。外れた `.plain/` は、次に開いたときにまたマウントされる
 
 同時にマウントできる数には上限がある（既定 100 件、`/etc/crypt-mount-ceiling` に数値を書けば変えられる）。gocryptfs は 1 マウントごとに十数スレッドを常駐させるので、上限が無いと、リポジトリ全体を走査するツールが 1 回動いただけでコンテナのプロセス数の上限（`pids_limit: 4096`）を使い切る。上限に達すると、いちばん古いマウントを外してから新しいものを通す。
@@ -43,14 +43,14 @@ autofs はコンテナではなく、Docker を動かしているカーネルの
 
 | コマンド | すること |
 | --- | --- |
-| `bin/crypt-setup <name>` | 新しい暗号化ディレクトリを作る |
-| `bin/crypt-mount <name>` | 手でマウントする（5 分使わなければ自分で外れる。`CRYPT_IDLE` で変更可） |
-| `bin/crypt-umount <name>` | 手で外す |
-| `bin/crypt-with <name> -- <cmd>` | 1 件だけマウントしてコマンドを実行し、終わったら外す |
-| `bin/crypt-status` | いまのマウントと autofs の状態を表示する |
-| `bin/crypt-umount-all [--force] [文字列]` | gocryptfs のマウントをまとめて外す |
-| `bin/crypt-rekey <name>` | `.users` を変えたあと、`.masterkey.age` の宛先を作り直す |
-| `bin/crypt-rewrap <name>` | 旧 `crypt-setup` で作ったものを包み直す（下の「旧版で作ったもの」） |
+| `crypt-setup <name>` | 新しい暗号化ディレクトリを作る |
+| `crypt-mount <name>` | 手でマウントする（5 分使わなければ自分で外れる。`CRYPT_IDLE` で変更可） |
+| `crypt-umount <name>` | 手で外す |
+| `crypt-with <name> -- <cmd>` | 1 件だけマウントしてコマンドを実行し、終わったら外す |
+| `crypt-status` | いまのマウントと autofs の状態を表示する |
+| `crypt-umount-all [--force] [文字列]` | gocryptfs のマウントをまとめて外す |
+| `crypt-rekey <name>` | `.users` を変えたあと、`.masterkey.age` の宛先を作り直す |
+| `crypt-rewrap <name>` | 旧 `crypt-setup` で作ったものを包み直す（下の「旧版で作ったもの」） |
 | `scripts/mount-all.sh <dir>` | `<dir>` 直下をまとめてマウントする（既定で 20 件まで、`CRYPT_MAX_MOUNTS`） |
 
 ## 使い方
@@ -72,13 +72,13 @@ cat > path/to/dir.users <<'EOF'
 primary          # .secret-config/groups.yml のグループ名
 EOF
 
-bin/crypt-setup path/to/dir
+crypt-setup path/to/dir
 
 git add path/to/dir.encrypted/ path/to/dir.masterkey.age path/to/dir.users
 git commit -m 'feat: add encrypted directory'
 ```
 
-作った直後は autofs のマップに載っていないので、`bin/crypt-mount` で開くか、マップを作り直す。
+作った直後は autofs のマップに載っていないので、`crypt-mount` で開くか、マップを作り直す。
 
 ```bash
 sudo env PATH="/command:$PATH" /etc/s6-overlay/scripts/autofs-setup.sh
@@ -90,8 +90,8 @@ sudo env PATH="/command:$PATH" s6-svc -r /run/service/autofs-daemon
 ### 既存のディレクトリを暗号化ディレクトリへ移す
 
 ```bash
-bin/crypt-setup path/to/dir     # path/to/dir.users を先に作っておく
-bin/crypt-mount path/to/dir
+crypt-setup path/to/dir     # path/to/dir.users を先に作っておく
+crypt-mount path/to/dir
 cp -a path/to/dir/. path/to/dir.plain/
 git rm -r path/to/dir/
 git add path/to/dir.encrypted/ path/to/dir.masterkey.age path/to/dir.users
@@ -103,7 +103,7 @@ git add path/to/dir.encrypted/ path/to/dir.masterkey.age path/to/dir.users
 
 ```bash
 vim path/to/dir.users
-bin/crypt-rekey path/to/dir
+crypt-rekey path/to/dir
 git add path/to/dir.masterkey.age path/to/dir.users
 ```
 
@@ -113,27 +113,27 @@ git add path/to/dir.masterkey.age path/to/dir.users
 
 ```bash
 find archives -name '*.encrypted' | sed 's/\.encrypted$//' | while read -r d; do
-  bin/crypt-with "$d" -- grep -rn 'keyword' "$d.plain"
+  crypt-with "$d" -- grep -rn 'keyword' "$d.plain"
 done
 ```
 
 ### 手でマウントする（autofs が使えないとき・DevContainer の外）
 
 ```bash
-bin/crypt-mount path/to/dir
-bin/crypt-umount path/to/dir
+crypt-mount path/to/dir
+crypt-umount path/to/dir
 ```
 
 DevContainer の外では、age・gocryptfs・FUSE（Linux は `fuse3`、macOS は macFUSE）が要る。
 
 ## 旧版で作ったもの（包み直し）
 
-以前の `bin/crypt-setup` は、`gocryptfs.conf` の中でマスターキーを包むパスワードに、スクリプトに書いた固定の文字列を使っていた。gocryptfs は `-masterkey` で初期化しても、マスターキーをこのパスワードで包んで保存する。そのため、固定の文字列を知っている人は、age の秘密鍵なしにマウントできた。このリポジトリは公開されているので、その文字列は誰でも読める。
+以前の `crypt-setup` は、`gocryptfs.conf` の中でマスターキーを包むパスワードに、スクリプトに書いた固定の文字列を使っていた。gocryptfs は `-masterkey` で初期化しても、マスターキーをこのパスワードで包んで保存する。そのため、固定の文字列を知っている人は、age の秘密鍵なしにマウントできた。このリポジトリは公開されているので、その文字列は誰でも読める。
 
 今の `crypt-setup` は毎回ランダムなパスワードを使い、保存しない。旧版で作ったものは、`crypt-rewrap` で包み直す。データは再暗号化しない。変わるのは `gocryptfs.conf` だけである。
 
 ```bash
-bin/crypt-rewrap path/to/dir
+crypt-rewrap path/to/dir
 git add path/to/dir.encrypted/gocryptfs.conf
 ```
 
@@ -150,8 +150,8 @@ git add path/to/dir.encrypted/gocryptfs.conf
 | 症状 | 確かめること |
 | --- | --- |
 | `Failed to decrypt master key` | `<name>.users` に自分（または自分のグループ）がいるか。`https://github.com/<自分>.keys` に公開鍵が出るか。対応する秘密鍵が `~/.ssh/` にあるか |
-| `.plain/` が空に見える | `bin/crypt-status` でマウントされているか。作った直後なら、上の手順でマップを作り直す。作り直した直後は automount が全件を登録し終えるまで数十秒かかる |
-| `.plain/` が開けない（`No such file or directory`） | `/var/log/crypt-mount-ceiling.log` に上限の記録が出ていないか。`bin/crypt-status` の `autofs` の欄で、カーネルの autofs と automount が動いているか |
+| `.plain/` が空に見える | `crypt-status` でマウントされているか。作った直後なら、上の手順でマップを作り直す。作り直した直後は automount が全件を登録し終えるまで数十秒かかる |
+| `.plain/` が開けない（`No such file or directory`） | `/var/log/crypt-mount-ceiling.log` に上限の記録が出ていないか。`crypt-status` の `autofs` の欄で、カーネルの autofs と automount が動いているか |
 | `mountpoint is not empty` | autofs が管理している `.plain/` へ手でマウントしようとしている。開くだけでよい |
-| 外せない（使用中） | `.plain/` のファイルを開いているプロセスを閉じる。どうしても外すなら `bin/crypt-umount-all --force <name>`（書き込み中のデータを失うことがある） |
+| 外せない（使用中） | `.plain/` のファイルを開いているプロセスを閉じる。どうしても外すなら `crypt-umount-all --force <name>`（書き込み中のデータを失うことがある） |
 | `crypt-umount-all` が何も外さないのに `mount` に `.plain` が出る | 残っているのは autofs の待機用マウント（種別 `autofs`）で、正常である。開けばまたマウントされる |

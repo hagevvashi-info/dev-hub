@@ -28,7 +28,7 @@ find "${MOUNT_ROOT_DIR}" -maxdepth 1 -type d -name "*.plain" | sort | while read
   mount_name="${dir_name%.plain}"
 
   echo "📁 Unmounting: ${mount_name}"
-  ./bin/crypt-umount "${MOUNT_ROOT_DIR}/${mount_name}"
+  crypt-umount "${MOUNT_ROOT_DIR}/${mount_name}"
 done
 
 echo ""

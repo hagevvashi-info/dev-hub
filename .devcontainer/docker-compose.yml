@@ -54,7 +54,7 @@ services:
         source: mise-state
         target: /home/${UNAME:-vscode}/.local/state/mise
       # ホストの docker.sock を docker-host.sock としてマウントする。
-      # ベースイメージの docker-sock-proxy（s6 の longrun, socat）が
+      # Feature docker-socket の docker-sock-proxy（s6 の longrun, socat）が
       # /var/run/docker.sock を root:docker 0660 で作って中継するため、
       # ホスト側ソケットの GID をイメージに焼き込む必要がない
       - type: bind

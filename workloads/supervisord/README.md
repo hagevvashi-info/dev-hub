@@ -108,7 +108,7 @@ SupervisordとProcess-Composeは、それぞれ異なる得意分野を持つプ
 
 ## 4. crypt-mount-reaper
 
-暗号化ディレクトリ（`*.plain`）の、使われなくなった gocryptfs マウントを一定間隔で回収する。仕組みと使い方は `products/MDC/foundations/crypt-tools.md` にある。
+暗号化ディレクトリ（`*.plain`）の、使われなくなった gocryptfs マウントを一定間隔で回収する。Feature `ghcr.io/monolithic-dev-container/features/encrypted-dirs` が `/etc/supervisor/features.d/crypt-mount-reaper.conf` に置いて動かす（間隔は Feature の `reaperIntervalSeconds`）。仕組みと使い方は `products/MDC/foundations/crypt-tools.md` にある。
 
 ## 5. code-server に秘密の環境変数を渡す
 
