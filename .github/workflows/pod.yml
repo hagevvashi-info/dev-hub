@@ -1,0 +1,91 @@
+name: Pod image
+
+# k8s の Pod で使う完成品（.devcontainer/pod/devcontainer.json）を作り、kind のクラスタに Pod として置いて
+# 外から使えるかを確かめる（.github/pod-test/test.sh）。何も push しない。
+# GHCR にはまだ置かない（新しい公開物になるので、置くのは本人が了承した後の別の変更）。
+
+on:
+  pull_request:
+    paths:
+      - ".devcontainer/pod/**"
+      - ".github/pod-test/**"
+      - ".github/workflows/pod.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pod:
+    name: Pod on kind (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          docker system prune -af >/dev/null
+          df -h /
+
+      - name: Install the Dev Container CLI
+        run: npm install -g @devcontainers/cli@0.93.0
+
+      - name: Build the Pod image
+        run: |
+          set -euo pipefail
+          devcontainer build \
+            --workspace-folder . \
+            --config .devcontainer/pod/devcontainer.json \
+            --image-name mdc-pod:test
+
+      - name: Check the build kept the committed Feature lock
+        run: |
+          set -euo pipefail
+          git diff --exit-code -- .devcontainer/pod/devcontainer-lock.json
+          test -z "$(git status --porcelain -- .devcontainer/pod/devcontainer-lock.json)"
+
+      - name: Check the image carries no per-user values
+        # Pod の完成品は公開する。devcontainer build は devcontainer.json の一部をイメージのラベルに写すので、
+        # mounts・containerEnv・remoteEnv を書いていないことを、できたラベルで確かめる
+        run: |
+          set -euo pipefail
+          meta="$(docker image inspect --format '{{index .Config.Labels "devcontainer.metadata"}}' mdc-pod:test)"
+          # jq inside if would turn every error (no label, which prints "<no value>", or JSON that
+          # is not an array) into "the key is not there". Check the shape first, and read each
+          # answer as true or false outside if, so that any other answer stops the step.
+          if ! jq -e 'type == "array" and length > 0' <<< "${meta}" >/dev/null 2>&1; then
+            echo "ERROR: the image has no devcontainer.metadata label that is a JSON array: ${meta}" >&2
+            exit 1
+          fi
+          for key in mounts containerEnv remoteEnv; do
+            has="$(jq -r --arg k "${key}" 'map(has($k)) | any' <<< "${meta}")"
+            case "${has}" in
+              false) ;;
+              true) echo "ERROR: the image metadata has ${key}" >&2; exit 1 ;;
+              *) echo "ERROR: could not read ${key} from the image metadata: ${has}" >&2; exit 1 ;;
+            esac
+          done
+          echo "no mounts, containerEnv or remoteEnv in the image metadata"
+
+      - name: Create a kind cluster
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: mdc
+
+      - name: Load the image into kind
+        run: kind load docker-image mdc-pod:test --name mdc
+
+      - name: Run the Pod and check it from outside
+        run: ./.github/pod-test/test.sh
