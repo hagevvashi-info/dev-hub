@@ -3,22 +3,22 @@
     "ghcr.io/monolithic-dev-container/features/code-server:1": {
       "version": "1.0.0",
       "resolved": "ghcr.io/monolithic-dev-container/features/code-server@sha256:1be1cdba3bbf1d7ebb70f2f6ca8f9dddd38c9a4e699b5d2e8992e7a8f6ab1561",
-      "integrity": "sha256:3a8abbcd06ce54175801b01f58ca05b76893a5ce677d517a564df46686c74c89"
+      "integrity": "sha256:1be1cdba3bbf1d7ebb70f2f6ca8f9dddd38c9a4e699b5d2e8992e7a8f6ab1561"
     },
     "ghcr.io/monolithic-dev-container/features/docker-socket:1": {
       "version": "1.0.0",
       "resolved": "ghcr.io/monolithic-dev-container/features/docker-socket@sha256:13629777f01d8149b6021c561b0a6149f8885adcafb24a3b5f6f328a2b10be32",
-      "integrity": "sha256:90afd5b2b29055fc678b304056996ff3467bc364b13cc5b3582ee8eff4d14a2b"
+      "integrity": "sha256:13629777f01d8149b6021c561b0a6149f8885adcafb24a3b5f6f328a2b10be32"
     },
     "ghcr.io/monolithic-dev-container/features/encrypted-dirs:1": {
       "version": "1.0.0",
       "resolved": "ghcr.io/monolithic-dev-container/features/encrypted-dirs@sha256:25f96348977d40f3c16f40ec85bc9cb6e6da92b57e82a1e3ac8b4798c085ab2e",
-      "integrity": "sha256:c46eec68ee953539590613ddbbfcf8c425ec90d07d6e0fa6ccaed9f41a61a0c3"
+      "integrity": "sha256:25f96348977d40f3c16f40ec85bc9cb6e6da92b57e82a1e3ac8b4798c085ab2e"
     },
     "ghcr.io/monolithic-dev-container/features/host-repos:1": {
       "version": "1.0.0",
       "resolved": "ghcr.io/monolithic-dev-container/features/host-repos@sha256:ddc5473ec634bdef75a14e177973ad0e3909dd8882230f1648dc947599ef859e",
-      "integrity": "sha256:9f32915e40166cb4fc684884bba61a2217b03fafd9016ba8103fb365207142cb"
+      "integrity": "sha256:ddc5473ec634bdef75a14e177973ad0e3909dd8882230f1648dc947599ef859e"
     }
   }
 }
