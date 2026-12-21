@@ -8,6 +8,10 @@
 #   - 起動したコンテナのイメージが、その完成品の上に重なっている（完成品のレイヤーが先頭にそろう）
 #   - コンテナに base の契約（/etc/mdc/contract）と code-server Feature の設定がある
 #   - supervisord が code-server を RUNNING にし、ホストから /healthz が返る
+#   - コンテナのユーザーから、中継経由でホストの Docker が使える（docker-socket Feature）
+#   - crypt-mount・gocryptfs・age が PATH にあり、crypt-mount-reaper が RUNNING（encrypted-dirs Feature）
+#   - ~/repos が symlink の集まりで、共有するリポジトリの root がホストと同じパスで見え、
+#     ~/repos の各 symlink が root の中を指している（host-repos Feature）
 #
 # いま使っている clone とコンテナには触らない。一時フォルダに clone を作り、別の compose プロジェクト名
 # （mdc-verify--mdc）と別のポート（+300、code-server は 4335）で起動し、終わったら止めて消す。
@@ -74,8 +78,13 @@ log="${work}/log.txt"
 
 compose_down() {
   if [ -f "${clone}/.devcontainer/.env" ]; then
+    # 共有するリポジトリの重ねも読む。読まないと、依存ディレクトリを覆う named volume が残る
+    overlay=()
+    if [ -f "${clone}/.devcontainer/docker-compose.repos.yml" ]; then
+      overlay=(-f "${clone}/.devcontainer/docker-compose.repos.yml")
+    fi
     docker compose --project-directory "${clone}/.devcontainer" \
-      -f "${clone}/.devcontainer/docker-compose.yml" -p "${PROJECT}" \
+      -f "${clone}/.devcontainer/docker-compose.yml" ${overlay[@]+"${overlay[@]}"} -p "${PROJECT}" \
       down -v --rmi local >>"${log}" 2>&1 || true
   fi
 }
@@ -162,6 +171,38 @@ run_round() {
     sleep 2
   done
   echo "  OK code-server が RUNNING、ホストの ${PORT_CODE_SERVER} で /healthz が返る"
+
+  docker exec -u "${USER}" "${cid}" docker version --format '{{.Server.Version}}' >>"${log}" 2>&1 \
+    || { echo "ERROR: コンテナの ${USER} から docker が使えません（docker-socket Feature）" >&2; return 1; }
+  echo "  OK コンテナの ${USER} から、中継経由でホストの Docker が使える"
+
+  docker exec -u "${USER}" "${cid}" sh -c 'command -v crypt-mount && command -v gocryptfs && command -v age' >>"${log}" 2>&1 \
+    || { echo "ERROR: crypt-mount・gocryptfs・age のどれかが PATH にありません（encrypted-dirs Feature）" >&2; return 1; }
+  grep -Eq '^crypt-mount-reaper +RUNNING' <<< "${status_text}" \
+    || { echo "ERROR: crypt-mount-reaper が RUNNING ではありません（encrypted-dirs Feature）" >&2; return 1; }
+  echo "  OK crypt-mount などが PATH にあり、crypt-mount-reaper が RUNNING"
+
+  # host-repos: コンテナの中で、generate-repos-mounts.sh が書いた mounts ファイルと照らし合わせる
+  docker exec -u "${USER}" "${cid}" bash -c '
+    set -euo pipefail
+    json="${HOME}/'"$(basename "${clone}")"'/.devcontainer/tmp/repos-mounts.json"
+    test -f "${json}" || { echo "mounts file missing: ${json}"; exit 1; }
+    test -d ~/repos && test ! -L ~/repos || { echo "~/repos is not a plain directory"; exit 1; }
+    while IFS=$'"'"'\t'"'"' read -r path home_link; do
+      test -d "${path}" || { echo "shared root not visible: ${path}"; exit 1; }
+      if [ "${home_link}" != null ]; then
+        [ "$(readlink -f "${home_link}")" = "$(readlink -f "${path}")" ] || { echo "alias ${home_link} does not lead to ${path}"; exit 1; }
+      fi
+    done < <(jq -r ".roots[] | [.path, (.home_link // \"null\")] | @tsv" "${json}")
+    for link in ~/repos/*; do
+      [ -L "${link}" ] || continue
+      target="$(readlink "${link}")"
+      jq -e --arg t "${target}" "any(.roots[].path; . as \$p | (\$t == \$p) or (\$t | startswith(\$p + \"/\")))" "${json}" >/dev/null \
+        || { echo "${link} points outside the shared roots: ${target}"; exit 1; }
+    done
+    echo "roots: $(jq ".roots | length" "${json}"), links in ~/repos: $(find ~/repos -maxdepth 1 -type l | wc -l)"
+  ' >>"${log}" 2>&1 || { echo "ERROR: 共有するリポジトリの形が mounts ファイルと合いません（host-repos Feature）" >&2; return 1; }
+  echo "  OK ~/repos は symlink の集まりで、共有するリポジトリの root がホストと同じパスで見える"
 
   compose_down
   results="${results}  ${label}: 合格（${value}）
