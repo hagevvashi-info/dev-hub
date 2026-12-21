@@ -218,7 +218,10 @@ jobs:
             exit 1
           fi
           # 1回目で同じ定義から手元ビルドする。2回目が本当に pull を通るよう、ここで作ったものは消しておく
-          docker image rm "${image}" "${value}" >/dev/null
+          docker image rm "${image}" >/dev/null
+          if docker image inspect "${value}" >/dev/null 2>&1; then
+            docker image rm "${value}" >/dev/null
+          fi
           echo "value=${value}" >> "${GITHUB_OUTPUT}"
 
       - name: Run the verify script
