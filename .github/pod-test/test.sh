@@ -12,6 +12,9 @@ WORK="$(mktemp -d)"
 PF_PID=""
 cleanup() {
   [ -n "${PF_PID}" ] && kill "${PF_PID}" 2>/dev/null || true
+  # 流し直せるように、この試験が作ったものを消す（Secret が残ると次の create が AlreadyExists で落ちる）
+  kubectl delete -f "$(dirname "$0")/pod.yaml" --ignore-not-found --wait=false >/dev/null 2>&1 || true
+  kubectl delete secret mdc-sshd --ignore-not-found >/dev/null 2>&1 || true
   rm -rf "${WORK}"
 }
 trap cleanup EXIT
@@ -27,13 +30,21 @@ fail() {
 }
 
 ssh-keygen -q -t ed25519 -N '' -f "${WORK}/id"
-kubectl create secret generic mdc-sshd --from-file=authorized_keys="${WORK}/id.pub"
+kubectl create secret generic mdc-sshd --from-file=authorized_keys="${WORK}/id.pub" --dry-run=client -o yaml | kubectl apply -f -
 
 start_pod() {
   kubectl apply -f "$(dirname "$0")/pod.yaml"
   kubectl wait --for=condition=Ready pod/mdc --timeout=300s || fail "the Pod did not become Ready"
   kubectl port-forward pod/mdc 12222:2222 14035:4035 >"${WORK}/pf.log" 2>&1 &
   PF_PID=$!
+  # port-forward が待ち受けを始めるまで待つ。先に終わっていたら（ポートの取り合いなど）そこで止める
+  local i=0
+  until grep -q 'Forwarding from 127.0.0.1:14035' "${WORK}/pf.log" 2>/dev/null; do
+    kill -0 "${PF_PID}" 2>/dev/null || fail "kubectl port-forward stopped"
+    i=$((i + 1))
+    [ "${i}" -lt 50 ] || fail "kubectl port-forward did not start listening"
+    sleep 0.2
+  done
 }
 
 stop_pod() {

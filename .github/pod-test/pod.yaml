@@ -23,6 +23,8 @@ metadata:
   labels:
     app: mdc
 spec:
+  # この Pod は k8s の API を使わないので、サービスアカウントのトークンを置かない
+  automountServiceAccountToken: false
   securityContext:
     fsGroup: 10000
     # ホスト鍵は 0600 で作られる。起動のたびにグループの権限を足し直すと sshd が鍵を拒むので、

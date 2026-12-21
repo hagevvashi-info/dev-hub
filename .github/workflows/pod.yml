@@ -62,11 +62,20 @@ jobs:
         run: |
           set -euo pipefail
           meta="$(docker image inspect --format '{{index .Config.Labels "devcontainer.metadata"}}' mdc-pod:test)"
+          # jq inside if would turn every error (no label, which prints "<no value>", or JSON that
+          # is not an array) into "the key is not there". Check the shape first, and read each
+          # answer as true or false outside if, so that any other answer stops the step.
+          if ! jq -e 'type == "array" and length > 0' <<< "${meta}" >/dev/null 2>&1; then
+            echo "ERROR: the image has no devcontainer.metadata label that is a JSON array: ${meta}" >&2
+            exit 1
+          fi
           for key in mounts containerEnv remoteEnv; do
-            if jq -e --arg k "${key}" 'map(has($k)) | any' <<< "${meta}" >/dev/null; then
-              echo "ERROR: the image metadata has ${key}" >&2
-              exit 1
-            fi
+            has="$(jq -r --arg k "${key}" 'map(has($k)) | any' <<< "${meta}")"
+            case "${has}" in
+              false) ;;
+              true) echo "ERROR: the image metadata has ${key}" >&2; exit 1 ;;
+              *) echo "ERROR: could not read ${key} from the image metadata: ${has}" >&2; exit 1 ;;
+            esac
           done
           echo "no mounts, containerEnv or remoteEnv in the image metadata"
 
