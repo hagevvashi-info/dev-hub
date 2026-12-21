@@ -41,3 +41,8 @@ fi
 if [ -n "${WATCH_FILE:-}" ]; then
   printf 'trigger\n' > "${WATCH_FILE}"
 fi
+
+# 起動が最後まで通ったかを判定する（ベースの mdc-check-startup）。通っていなければ理由を出して
+# 非 0 で終わり、この後の手順を止める。起動の失敗は docker logs にしか出ず、up は成功で返るため。
+set +x
+mdc-check-startup

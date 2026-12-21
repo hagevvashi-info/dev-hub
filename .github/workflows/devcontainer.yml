@@ -100,6 +100,10 @@ jobs:
           echo
           docker compose exec -T dev curl -fsS -o /dev/null -w 'supervisord web UI: %{http_code}\n' -u admin:admin http://127.0.0.1:4222/
 
+      - name: Check that the start finished (mdc-check-startup, as post-attach.sh runs it)
+        working-directory: .devcontainer
+        run: docker compose exec -T -u "$(whoami)" dev mdc-check-startup
+
       - name: Check the parts that come from Features
         # docker-socket: the host user in the container reaches the runner's Docker through the relay.
         # encrypted-dirs: the crypt commands are on PATH (the reaper is checked with the services above).
