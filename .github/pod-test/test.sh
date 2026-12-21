@@ -20,6 +20,7 @@ fail() {
   echo "FAIL: $*" >&2
   # sshd が鍵を拒んだ理由（StrictModes など）は sshd の標準エラーのログにだけ出る
   kubectl exec mdc -- sh -c 'ls -la /etc/mdc-sshd/ ; tail -n 50 /var/log/supervisor/sshd-error.log' >&2 || true
+  cat "${WORK}/pf.log" >&2 || true
   kubectl describe pod mdc >&2 || true
   kubectl logs mdc --tail=200 >&2 || true
   exit 1

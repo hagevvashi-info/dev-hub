@@ -44,6 +44,13 @@ spec:
           containerPort: 2222
         - name: code-server
           containerPort: 4035
+      # sshd は supervisord が起動の最後のほうで立ち上げる。待ち受ける前に Ready にすると、
+      # kubectl port-forward が最初の接続の失敗で終わってしまう（その後はずっと Connection refused）
+      readinessProbe:
+        tcpSocket:
+          port: ssh
+        periodSeconds: 2
+        failureThreshold: 150
       volumeMounts:
         - name: home
           mountPath: /home/mdc/ws
