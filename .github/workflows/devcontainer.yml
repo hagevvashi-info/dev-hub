@@ -100,6 +100,10 @@ jobs:
           echo
           docker compose exec -T dev curl -fsS -o /dev/null -w 'supervisord web UI: %{http_code}\n' -u admin:admin http://127.0.0.1:4222/
 
+      - name: Check that the start finished (mdc-check-startup, as post-attach.sh runs it)
+        working-directory: .devcontainer
+        run: docker compose exec -T -u "$(whoami)" dev mdc-check-startup
+
       - name: Check the parts that come from Features
         # docker-socket: the host user in the container reaches the runner's Docker through the relay.
         # encrypted-dirs: the crypt commands are on PATH (the reaper is checked with the services above).
@@ -120,7 +124,7 @@ jobs:
           in_dev() { docker compose exec -T -u "${me}" dev bash -c "$1"; }
           link="$(in_dev 'readlink ~/repos/sample')"
           test "${link}" = "${host_repo}" || { echo "ERROR: ~/repos/sample -> '${link}', expected ${host_repo}" >&2; exit 1; }
-          echo "~/repos/sample -> ${link}"
+          echo "repos/sample in the home directory -> ${link}"
           in_dev 'test ! -e ~/repos/sample/node_modules/host-marker' || { echo "ERROR: the host's node_modules is visible in the container" >&2; exit 1; }
           test "$(in_dev 'stat -c %U ~/repos/sample/node_modules')" = "${me}" || { echo "ERROR: the masked node_modules is not the user's" >&2; exit 1; }
           echo "node_modules is masked by a volume owned by ${me}"
@@ -182,11 +186,50 @@ jobs:
       - name: Install the Dev Container CLI
         run: npm install -g @devcontainers/cli@0.93.0
 
+      # 事前ビルドの回で pull する完成品は、この PR の .devcontainer/image から作ったものでなければならない。
+      # main の GHCR の latest は main の定義から作られているので、この PR が完成品の定義を変えたときは
+      # 中身が食い違う（2層目のファイルが新しい完成品を前提にしていると、2回目だけ落ちる）。
+      # そこで、定義を変えた PR では mdc-image.yml と同じ手順で作った完成品をこのランナーの中の
+      # レジストリに push し、その digest 付きの名前を渡す。GHCR には何も置かない。
+      # 定義を変えていない PR では、main の latest がこの PR の定義から作ったものと同じなので、そのまま使う。
+      - name: Decide the prebuilt image for the second round
+        id: prebuilt
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "${BASE_SHA}"
+          if git diff --quiet "${BASE_SHA}" HEAD -- .devcontainer/image; then
+            echo "The image definition is the same as main: use the latest image from GHCR"
+            echo "value=" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          echo "The image definition changed: build it the way mdc-image.yml does"
+          docker run -d --name registry -p 127.0.0.1:5000:5000 registry:2
+          image="localhost:5000/mdc-features:pr"
+          devcontainer build \
+            --workspace-folder . \
+            --config .devcontainer/image/devcontainer.json \
+            --image-name "${image}"
+          docker push "${image}"
+          value="$(docker image inspect --format '{{index .RepoDigests 0}}' "${image}")"
+          if [[ ! "${value}" =~ ^localhost:5000/mdc-features@sha256:[0-9a-f]{64}$ ]]; then
+            echo "ERROR: could not read the digest of ${image}: ${value}" >&2
+            exit 1
+          fi
+          # 1回目で同じ定義から手元ビルドする。2回目が本当に pull を通るよう、ここで作ったものは消しておく
+          docker image rm "${image}" >/dev/null
+          if docker image inspect "${value}" >/dev/null 2>&1; then
+            docker image rm "${value}" >/dev/null
+          fi
+          echo "value=${value}" >> "${GITHUB_OUTPUT}"
+
       - name: Run the verify script
         env:
           # 今のリポジトリ名を GitHub に聞くとき、匿名の回数制限にかからないように使う
           GITHUB_TOKEN: ${{ github.token }}
-        run: ./.devcontainer/host-scripts/verify-mdc-image-choice.sh
+          PREBUILT: ${{ steps.prebuilt.outputs.value }}
+        run: ./.devcontainer/host-scripts/verify-mdc-image-choice.sh ${PREBUILT:+"${PREBUILT}"}
 
   two-clones:
     name: Two clones side by side (devcontainer up)
