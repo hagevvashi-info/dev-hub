@@ -1,7 +1,9 @@
 # CI だけで使う、Pod の完成品を試すためのマニフェスト（kind のクラスタに置く）。
 # 本番のマニフェストは homelab リポジトリに置く。ここは「完成品が Pod の形で動くか」を確かめる最小の形。
 #   - ワークスペースとホスト鍵は PVC に置く（Pod を作り直しても残る）
-#   - 公開鍵は Secret（mdc-sshd、キー authorized_keys）を /etc/mdc-sshd に置いて渡す
+#   - 公開鍵は Secret（mdc-sshd、キー authorized_keys）のファイル1つを subPath で /etc/mdc-sshd/authorized_keys に置いて渡す。
+#     Secret をディレクトリごと置くと、そのディレクトリは誰でも書ける（drwxrwsrwt）ので、sshd（StrictModes）が鍵を拒む。
+#     subPath で置いたファイルは Secret を変えても入れ替わらないので、鍵を変えたら Pod を作り直す
 #   - コンテナは root で起動し（s6-overlay と sshd が root を要る）、作業はベースの固定ユーザー mdc（UID・GID 10000）が行う。
 #     PVC の持ち主は fsGroup で mdc のグループに合わせる
 apiVersion: v1
@@ -50,7 +52,8 @@ spec:
           mountPath: /var/lib/mdc-sshd
           subPath: sshd-host-keys
         - name: sshd-keys
-          mountPath: /etc/mdc-sshd
+          mountPath: /etc/mdc-sshd/authorized_keys
+          subPath: authorized_keys
           readOnly: true
   volumes:
     - name: home
