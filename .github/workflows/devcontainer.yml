@@ -52,6 +52,15 @@ jobs:
           ./.devcontainer/host-scripts/prepare-mdc-image.sh
           grep -q '^MDC_IMAGE="mdc-features:local"$' .devcontainer/.env
 
+      - name: Check the build kept the committed Feature lock
+        # devcontainer build は lock に無い・食い違う Feature があると lock を書き換える。
+        # コミット済みの .devcontainer/image/devcontainer-lock.json が、そのまま使われたことを確かめる。
+        run: |
+          set -euo pipefail
+          git status --porcelain -- .devcontainer/image/devcontainer-lock.json
+          git diff --exit-code -- .devcontainer/image/devcontainer-lock.json
+          test -z "$(git status --porcelain -- .devcontainer/image/devcontainer-lock.json)"
+
       - name: Build and start (as ./bin/dc build and up -d do)
         working-directory: .devcontainer
         run: |
