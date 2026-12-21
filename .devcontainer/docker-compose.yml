@@ -22,17 +22,14 @@ services:
         source: ..
         target: /home/${UNAME:-vscode}/${MDC_REPO_ROOT:-dev-hub}
         consistency: cached
-      # repos/ を Docker Volume で直接マウント（I/Oパフォーマンス）
+      # 旧 repos ボリューム。中身を移し終えるまでの退避先として ~/repos-legacy に置く
+      # （ベースの docker-entrypoint.sh が持ち主を直す）。
+      # ホストと共有するリポジトリは docker-compose.repos.yml が bind mount し、
+      # ~/repos はそれらへの symlink の集まり（host-repos Feature が起動時に張る）。
+      # 共有するリポジトリの一覧は config/repos/shared-repos.conf。
       - type: volume
         source: repos
-        target: /home/${UNAME:-vscode}/${MDC_REPO_ROOT:-dev-hub}/repos
-      # 同じ volume を ~/repos にもマウントする。
-      # ベースイメージの docker-entrypoint.sh は ~/repos を集約先として扱い、
-      # root 所有なら非再帰で所有権を直す（旧 entrypoint が張っていた
-      # ~/repos -> <repo>/repos の symlink は作らない）
-      - type: volume
-        source: repos
-        target: /home/${UNAME:-vscode}/repos
+        target: /home/${UNAME:-vscode}/repos-legacy
       # Redis データディレクトリを Docker Volume でマウント
       - type: volume
         source: redis-data

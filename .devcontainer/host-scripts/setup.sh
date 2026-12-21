@@ -6,7 +6,7 @@ SCRIPT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" &>/dev/null && pwd)
 REPOSITORY_ROOT=$(cd "$SCRIPT_DIR/../.." &>/dev/null && pwd)
 cd "${REPOSITORY_ROOT}"
 
-# リポジトリ集約ディレクトリのマウント先ボリュームを作成
+# 旧 repos ボリューム（コンテナの ~/repos-legacy。中身を共有するリポジトリへ移すまでの退避先）
 VOLUME_NAME="repos"
 # volumeが存在するかチェック
 if docker volume inspect "$VOLUME_NAME" >/dev/null 2>&1; then
@@ -118,4 +118,7 @@ sed -e "s|__HOME__|${HOME}|g" \
 echo "✅ devcontainer.json, docker-compose.dev-vm.yml generated:"
 cat ./.devcontainer/devcontainer.json
 cat ./.devcontainer/docker-compose.dev-vm.yml
+# 共有するリポジトリのマウント（無いときだけ作る。作り直すのは generate-repos-mounts.sh を直接打ったときだけ）
+./.devcontainer/host-scripts/generate-repos-mounts.sh --startup
+
 echo "✅ Ready to open in Dev Container"

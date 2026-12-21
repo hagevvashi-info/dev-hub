@@ -23,6 +23,8 @@ Thumbs.db
 .devcontainer/mdc-image
 .devcontainer/mdc-port-offset
 .devcontainer/mdc-compose-project-name
+.devcontainer/docker-compose.repos.yml
+.devcontainer/config/repos/shared-repos.local.conf
 
 # Environment variables
 .env
