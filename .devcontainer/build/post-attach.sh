@@ -45,4 +45,9 @@ fi
 # 起動が最後まで通ったかを判定する（ベースの mdc-check-startup）。通っていなければ理由を出して
 # 非 0 で終わり、この後の手順を止める。起動の失敗は docker logs にしか出ず、up は成功で返るため。
 set +x
+if ! command -v mdc-check-startup >/dev/null 2>&1; then
+  echo "ERROR: このイメージには mdc-check-startup がありません。ベース v0.2.1 より前の完成品です。" >&2
+  echo "       MDC_IMAGE を新しい完成品にしてください（手元ビルドなら作り直し、事前ビルドなら新しい digest）。" >&2
+  exit 1
+fi
 mdc-check-startup
