@@ -1,0 +1,62 @@
+# CI だけで使う、Pod の完成品を試すためのマニフェスト（kind のクラスタに置く）。
+# 本番のマニフェストは homelab リポジトリに置く。ここは「完成品が Pod の形で動くか」を確かめる最小の形。
+#   - ワークスペースとホスト鍵は PVC に置く（Pod を作り直しても残る）
+#   - 公開鍵は Secret（mdc-sshd、キー authorized_keys）を /etc/mdc-sshd に置いて渡す
+#   - コンテナは root で起動し（s6-overlay と sshd が root を要る）、作業はベースの固定ユーザー mdc（UID・GID 10000）が行う。
+#     PVC の持ち主は fsGroup で mdc のグループに合わせる
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mdc-home
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: mdc
+  labels:
+    app: mdc
+spec:
+  securityContext:
+    fsGroup: 10000
+    # ホスト鍵は 0600 で作られる。起動のたびにグループの権限を足し直すと sshd が鍵を拒むので、
+    # PVC の一番上の持ち主が合っていれば何もしない
+    fsGroupChangePolicy: OnRootMismatch
+  containers:
+    - name: mdc
+      image: mdc-pod:test
+      imagePullPolicy: Never
+      env:
+        - name: UNAME
+          value: mdc
+        - name: GNAME
+          value: mdc
+        - name: MDC_REPO_ROOT
+          value: ws
+      ports:
+        - name: ssh
+          containerPort: 2222
+        - name: code-server
+          containerPort: 4035
+      volumeMounts:
+        - name: home
+          mountPath: /home/mdc/ws
+          subPath: ws
+        - name: home
+          mountPath: /var/lib/mdc-sshd
+          subPath: sshd-host-keys
+        - name: sshd-keys
+          mountPath: /etc/mdc-sshd
+          readOnly: true
+  volumes:
+    - name: home
+      persistentVolumeClaim:
+        claimName: mdc-home
+    - name: sshd-keys
+      secret:
+        secretName: mdc-sshd
+        defaultMode: 0440

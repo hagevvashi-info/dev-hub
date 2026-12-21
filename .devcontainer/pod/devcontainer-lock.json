@@ -1,0 +1,14 @@
+{
+  "features": {
+    "ghcr.io/monolithic-dev-container/features/code-server:1": {
+      "version": "1.0.0",
+      "resolved": "ghcr.io/monolithic-dev-container/features/code-server@sha256:1be1cdba3bbf1d7ebb70f2f6ca8f9dddd38c9a4e699b5d2e8992e7a8f6ab1561",
+      "integrity": "sha256:1be1cdba3bbf1d7ebb70f2f6ca8f9dddd38c9a4e699b5d2e8992e7a8f6ab1561"
+    },
+    "ghcr.io/monolithic-dev-container/features/sshd:1": {
+      "version": "1.0.0",
+      "resolved": "ghcr.io/monolithic-dev-container/features/sshd@sha256:569722c219ae3b9d5ac03be1113cc4bd3b1d945266f75c9f32b750546693fb3c",
+      "integrity": "sha256:569722c219ae3b9d5ac03be1113cc4bd3b1d945266f75c9f32b750546693fb3c"
+    }
+  }
+}

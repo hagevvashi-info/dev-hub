@@ -1,0 +1,17 @@
+{
+  // k8s の Pod で使う完成品の定義: 公開ベース + Pod で使う Feature。
+  // CI だけが devcontainer build する（今は kind での確認だけ。GHCR に置くのは本人が了承した後）。
+  // Pod はできた完成品をそのまま使う（2層目のユーザーの付け替えは使わず、ベースの固定ユーザー mdc で動く）。
+  // ここに書くのは Feature の一覧と options だけ。秘密・ホストのパス・各自の値は書かない（Pod の Secret・ConfigMap・ボリュームで渡す）。
+  "name": "mdc-pod",
+  "image": "ghcr.io/monolithic-dev-container/base@sha256:0dd08e49214f9dcfd8f6d41b5e69c7deca245e6905bacac57c2215d2048334b6",
+  "features": {
+    // ブラウザから使う。ポートの既定は 4035（Pod の環境変数 MDC_CODE_SERVER_PORT で変えられる）
+    "ghcr.io/monolithic-dev-container/features/code-server:1": {},
+    // Mac の VS Code などから SSH で入る。公開鍵は Secret を /etc/mdc-sshd/authorized_keys に置いて渡す。
+    // ホスト鍵は起動時に /var/lib/mdc-sshd に作る（ボリュームを置けば作り直しても同じ鍵になる）
+    "ghcr.io/monolithic-dev-container/features/sshd:1": {
+      "authorizedKeysFile": "/etc/mdc-sshd/authorized_keys"
+    }
+  }
+}
