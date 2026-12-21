@@ -6,7 +6,10 @@
     "__PLATFORM__"
   ],
 
-  "dockerComposeFile": "docker-compose.yml",
+  "dockerComposeFile": [
+    "docker-compose.yml",
+    "docker-compose.repos.yml"
+  ],
   "service": "dev",
   "workspaceFolder": "/home/__UNAME__/__MDC_REPO_ROOT__",
   "initializeCommand": "WATCH_FILE='.devcontainer/tmp/trigger.flag' ./.devcontainer/host-scripts/pre-build.sh",

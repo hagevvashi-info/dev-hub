@@ -26,7 +26,7 @@ USER="${UNAME:-$(whoami)}"
 cd "${DEVCONTAINER_DIR}"
 
 # docker compose コマンドの基本形
-COMPOSE_CMD="docker compose -f docker-compose.yml -f docker-compose.dev-vm.yml"
+COMPOSE_CMD="docker compose -f docker-compose.yml -f docker-compose.dev-vm.yml -f docker-compose.repos.yml"
 
 # VSCodeコンテナ検出関数
 check_vscode_container() {

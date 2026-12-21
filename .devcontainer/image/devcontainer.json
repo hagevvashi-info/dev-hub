@@ -16,7 +16,8 @@
     // 暗号化ディレクトリ（*.encrypted ⇔ *.plain）の道具一式と、使われなくなったマウントの回収
     // 使い方は products/MDC/foundations/crypt-tools.md
     "ghcr.io/monolithic-dev-container/features/encrypted-dirs:1": {},
-    // setup.sh が作る .devcontainer/tmp/repos-mounts.json から、ホストのリポジトリへのリンクを作る
+    // ホストと共有するリポジトリを ~/repos に symlink で並べる。ホストで generate-repos-mounts.sh が
+    // config/repos/shared-repos.conf から書く .devcontainer/tmp/repos-mounts.json を、起動時に読む
     "ghcr.io/monolithic-dev-container/features/host-repos:1": {}
   }
 }

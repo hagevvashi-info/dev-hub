@@ -23,4 +23,21 @@ if grep -qw autofs /proc/filesystems && ! pgrep -x automount >/dev/null; then
   fi
 fi
 
-printf 'trigger\n' > "${WATCH_FILE}"
+# 共有するリポジトリのマウントが、このコンテナに当たっているか。
+# ホストで設定が変わったのにまだ反映していない（pre-build.sh の --startup が書いた印がある）、
+# または依存ディレクトリの覆い（named volume）が当たらずホストの中身が見えているときに知らせる。
+REPOS_STALE="${REPOSITORY_ROOT}/.devcontainer/tmp/repos-mounts.stale"
+REPOS_MOUNTS_JSON="${REPOSITORY_ROOT}/.devcontainer/tmp/repos-mounts.json"
+[ ! -f "${REPOS_STALE}" ] || cat "${REPOS_STALE}"
+if [ -f "${REPOS_MOUNTS_JSON}" ]; then
+  while IFS= read -r masked; do
+    [ -n "${masked}" ] || continue
+    if ! awk -v t="${masked}" '$5 == t { f = 1 } END { exit f ? 0 : 1 }' /proc/self/mountinfo; then
+      echo "⚠️  repos: ${masked} is not masked in this container (the host's copy is visible); reopen the container to apply the mounts"
+    fi
+  done < <(jq -r '.masked[]?.path' "${REPOS_MOUNTS_JSON}")
+fi
+
+if [ -n "${WATCH_FILE:-}" ]; then
+  printf 'trigger\n' > "${WATCH_FILE}"
+fi
