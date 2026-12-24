@@ -154,3 +154,49 @@ jobs:
             echo '```'
           } >> "${GITHUB_STEP_SUMMARY}"
           echo "MDC_IMAGE=${IMAGE}@${digest}"
+
+  # 公開した2つの完成品を、認証なしのクリーンな環境で確かめる（禁止語の検査を含む）。
+  # images の verify-published.yml は、呼び出したリポジトリの owner の GHCR にある
+  # イメージだけを受け付けるので、手で流すのではなく、ここから呼ぶ。
+  # 禁止語はリポジトリの Secret FORBIDDEN_PATTERN からだけ渡す。
+  resolve:
+    name: Resolve published digests
+    needs: merge
+    runs-on: ubuntu-24.04
+    outputs:
+      artifacts: ${{ steps.resolve.outputs.artifacts }}
+    steps:
+      - name: Resolve
+        id: resolve
+        run: |
+          set -euo pipefail
+          artifacts="[]"
+          for variant in mdc-features mdc-pod; do
+            repo="${GITHUB_REPOSITORY,,}/${variant}"
+            token="$(curl -fsSL "https://ghcr.io/token?scope=repository:${repo}:pull" | jq -r .token)"
+            digest="$(curl -fsSI \
+              -H "Authorization: Bearer ${token}" \
+              -H "Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json" \
+              "https://ghcr.io/v2/${repo}/manifests/${GITHUB_SHA}" \
+              | tr -d '\r' | awk -F': ' 'tolower($1) == "docker-content-digest" { print $2 }')"
+            if [[ ! "${digest}" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+              echo "ERROR: no digest for ghcr.io/${repo}:${GITHUB_SHA}" >&2
+              exit 1
+            fi
+            echo "ghcr.io/${repo}:${GITHUB_SHA} -> ${digest}"
+            artifacts="$(jq -c --arg a "ghcr.io/${repo}@${digest}" '. + [$a]' <<< "${artifacts}")"
+          done
+          echo "artifacts=${artifacts}" >> "${GITHUB_OUTPUT}"
+
+  verify-published:
+    name: Verify published
+    needs: resolve
+    strategy:
+      fail-fast: false
+      matrix:
+        artifact: ${{ fromJSON(needs.resolve.outputs.artifacts) }}
+    uses: monolithic-dev-container/images/.github/workflows/verify-published.yml@68703d3b4551258696dc243cabb2bcce2222f401
+    with:
+      kind: image
+      artifact: ${{ matrix.artifact }}
+    secrets: inherit
