@@ -158,7 +158,7 @@ jobs:
   # 公開した2つの完成品を、認証なしのクリーンな環境で確かめる（禁止語の検査を含む）。
   # images の verify-published.yml は、呼び出したリポジトリの owner の GHCR にある
   # イメージだけを受け付けるので、手で流すのではなく、ここから呼ぶ。
-  # 禁止語はリポジトリの Secret FORBIDDEN_PATTERN からだけ渡す。
+  # 禁止語はこのリポジトリの Secret FORBIDDEN_PATTERN からだけ渡す。
   resolve:
     name: Resolve published digests
     needs: merge
@@ -199,4 +199,6 @@ jobs:
     with:
       kind: image
       artifact: ${{ matrix.artifact }}
-    secrets: inherit
+    # secrets: inherit は同じ org の中でしか secret を渡さない（images は別の org）。名前を挙げて渡す。
+    secrets:
+      FORBIDDEN_PATTERN: ${{ secrets.FORBIDDEN_PATTERN }}
